@@ -56,7 +56,6 @@ jobs:
             -alias AndroidDebugKey -keyalg RSA -keysize 2048 \
             -validity 10000 -dname "CN=Android Debug,O=Android,C=US" \
             -noprompt
-          keytool -list -v -keystore "$KEYSTORE_DIR/debug.keystore" -storepass android -alias AndroidDebugKey
           keytool -list -v -keystore "$KEYSTORE_DIR/debug.keystore" \
             -storepass android -alias AndroidDebugKey
 
