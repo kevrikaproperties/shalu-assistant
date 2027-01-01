@@ -19,7 +19,8 @@ object VoiceDialer {
         val contactName = match.groupValues[1].trim()
         if (contactName.isBlank()) return false
         if (ContextCompat.checkSelfPermission(activity, android.Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
-            android.widget.Toast.makeText(activity, "Enable Contacts permission to find that person, then try again.", android.widget.Toast.LENGTH_LONG).show()
+            activity.requestPermissions(arrayOf(android.Manifest.permission.READ_CONTACTS), 9301)
+            android.widget.Toast.makeText(activity, "Allow Contacts permission, then repeat the call command.", android.widget.Toast.LENGTH_LONG).show()
             return true
         }
         val matches = mutableListOf<Pair<String, String>>()
