@@ -1,0 +1,26 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    match /users/{uid}/sites/{siteId}/photos/{fileId} {
+      allow read: if owner(uid);
+      allow write: if owner(uid)
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+    match /users/{uid}/leads/{leadId}/documents/{fileId} {
+      allow read: if owner(uid);
+      allow write: if owner(uid)
+        && request.resource.size <= 20 * 1024 * 1024
+        && (
+          request.resource.contentType == 'application/pdf'
+          || request.resource.contentType.matches('application/vnd\\..*')
+          || request.resource.contentType == 'text/plain'
+          || request.resource.contentType.matches('image/.*')
+        );
+    }
+  }
+}
