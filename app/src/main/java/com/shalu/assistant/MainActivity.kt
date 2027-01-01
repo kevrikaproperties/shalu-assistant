@@ -329,7 +329,6 @@ private fun ReminderCard(item: ReminderEntity, onDone: () -> Unit, onDelete: () 
             Text(DateFormat.getDateTimeInstance().format(Date(item.dueAtMillis)))
             if (item.mood.isNotBlank()) Text("Mood: " + item.mood)
             if (item.dailyRepeat) Text("Repeats every day", color = MaterialTheme.colorScheme.primary)
-            if (item.dailyRepeat) Text("Repeats every day", color = MaterialTheme.colorScheme.primary)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!item.completed) Button(onClick = onDone) { Text("Done") }
                 TextButton(onClick = onDelete) { Text("Delete") }
