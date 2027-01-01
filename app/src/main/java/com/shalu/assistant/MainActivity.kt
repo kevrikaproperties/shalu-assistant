@@ -308,6 +308,13 @@ private fun PersonalHomeContent(voice: TamilEnglishVoiceController?, onSignOut: 
                             val savedMood = mood.trim()
                             runCatching {
                                 repo.addMood(savedMood, status)
+                                val lowerMood = savedMood.lowercase()
+                                val needsGentleFollowUp = listOf("sad","upset","worried","stress","anxious","tired","exhausted","கவலை","வருத்தம்","சோகம்","கஷ்டம்","சோர்வு","களைப்பு").any { lowerMood.contains(it) }
+                                if (needsGentleFollowUp && com.shalu.assistant.modules.ShaluModulePrefs.enabled(context, "emotional_reminders", true)) {
+                                    val due = System.currentTimeMillis() + 4L * 60L * 60L * 1000L
+                                    val reminderId = repo.add("Gentle SHALU check-in: take a pause, hydrate and see how you feel.", due, savedMood)
+                                    ReminderScheduler.schedule(context, reminderId, "Gentle SHALU check-in", due, false)
+                                }
                                 repo.syncToCloud()
                             }.onSuccess {
                                 mood = ""
