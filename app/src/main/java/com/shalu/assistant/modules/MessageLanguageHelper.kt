@@ -70,13 +70,13 @@ object MessageLanguageHelper {
         val value = text.lowercase(Locale.ROOT)
         val language = detect(text)
         val response = when {
-            listOf("sad", "upset", "worried", "stress", "anxious", "கவலை", "வருத்தம்", "சோகம்", "கஷ்டம்", "tension").any(value::contains) ->
+            listOf("sad", "upset", "worried", "stress", "anxious", "கவலை", "வருத்தம்", "சோகம்", "கஷ்டம்", "tension").any { value.contains(it) } ->
                 Triple("பரவாயில்லை. கொஞ்சம் ஓய்வு எடுத்துக்கோங்க; நம்பிக்கையான ஒருவரிடம் பேசுவது உதவியாக இருக்கும்.", "Paravala. Konjam rest edunga; nambikkaiyana oruthar kitta pesunga.", "It's okay to have a difficult moment. Take a gentle pause and consider talking with someone you trust.")
-            listOf("tired", "exhausted", "sleepy", "சோர்வு", "களைப்பு", "தூக்கம்").any(value::contains) ->
+            listOf("tired", "exhausted", "sleepy", "சோர்வு", "களைப்பு", "தூக்கம்").any { value.contains(it) } ->
                 Triple("சிறிது ஓய்வு எடுங்கள், தண்ணீர் குடியுங்கள். அடுத்ததாக ஒரு சிறிய வேலையை மட்டும் செய்யுங்கள்.", "Konjam rest edunga, thanni kudinga. Adutha oru chinna velai mattum pannunga.", "Take a short break, drink some water, and focus on just one small next step.")
-            listOf("happy", "great", "good", "excited", "சந்தோஷம்", "மகிழ்ச்சி", "நல்லா").any(value::contains) ->
+            listOf("happy", "great", "good", "excited", "சந்தோஷம்", "மகிழ்ச்சி", "நல்லா").any { value.contains(it) } ->
                 Triple("அருமை! உங்களுக்கு மகிழ்ச்சி தந்த விஷயத்துக்கு இன்று கொஞ்சம் நேரம் ஒதுக்குங்கள்.", "Super! Ungalukku santhosham kudutha vishayathukku konjam time spend pannunga.", "That's lovely. Make a little time today for whatever brought you joy.")
-            listOf("angry", "frustrated", "கோபம்", "எரிச்சல்").any(value::contains) ->
+            listOf("angry", "frustrated", "கோபம்", "எரிச்சல்").any { value.contains(it) } ->
                 Triple("சற்று இடைவெளி எடுத்துக்கொண்டு மெதுவாக மூச்சை இழுத்து விடுங்கள். பிறகு அமைதியாக முடிவு செய்யலாம்.", "Konjam break eduthu slow-ah breathe pannunga. Apram calm-ah decide pannalam.", "Give yourself a little space, breathe slowly, and return to the situation when you're ready.")
             else -> Triple("சரி, உங்களை கேட்டுக்கொண்டேன். இன்று உங்களுக்கு உதவியாக நான் இருக்கிறேன்.", "Seri, naan kekkuren. Innaiku ungalukku help panna naan irukken.", "Thanks for checking in. I'm here to help you think through the next step.")
         }
