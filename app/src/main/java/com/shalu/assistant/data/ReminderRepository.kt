@@ -66,24 +66,14 @@ class ReminderRepository(context: Context) {
             )
         }
         if (remoteMoods.isNotEmpty()) moods.upsertAll(remoteMoods)
-        moods.observeAll()
-        // Upload locally stored mood entries. IDs are stable Room row IDs for this installation.
-        val moodSnapshot = db.query("SELECT * FROM mood_entries", null)
-        moodSnapshot.use { cursor ->
-            val idCol = cursor.getColumnIndexOrThrow("id")
-            val moodCol = cursor.getColumnIndexOrThrow("mood")
-            val responseCol = cursor.getColumnIndexOrThrow("response")
-            val timeCol = cursor.getColumnIndexOrThrow("createdAtMillis")
-            while (cursor.moveToNext()) {
-                val id = cursor.getLong(idCol)
-                moodCollection.document(id.toString()).set(
-                    mapOf(
-                        "mood" to cursor.getString(moodCol),
-                        "response" to cursor.getString(responseCol),
-                        "createdAtMillis" to cursor.getLong(timeCol)
-                    )
-                ).await()
-            }
+        moods.getAll().forEach { entry ->
+            moodCollection.document(entry.id.toString()).set(
+                mapOf(
+                    "mood" to entry.mood,
+                    "response" to entry.response,
+                    "createdAtMillis" to entry.createdAtMillis
+                )
+            ).await()
         }
     }
 }
