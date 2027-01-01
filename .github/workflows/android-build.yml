@@ -2,7 +2,7 @@ name: SHALU Android APK Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, phase-2-personal]
   workflow_dispatch:
 
 permissions:
