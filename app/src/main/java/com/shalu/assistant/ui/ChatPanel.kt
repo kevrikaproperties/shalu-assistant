@@ -1,0 +1,176 @@
+package com.shalu.assistant.ui
+
+import android.Manifest
+import android.app.Activity
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import com.shalu.assistant.data.ChatMessageEntity
+import com.shalu.assistant.data.ChatRepository
+import com.shalu.assistant.modules.SpeechInputController
+import kotlinx.coroutines.launch
+
+@Composable
+fun ChatPanel(userId: String) {
+    val context = LocalContext.current
+    val activity = context as? Activity
+    val repository = remember { ChatRepository(context) }
+    val scope = rememberCoroutineScope()
+    val messages by repository.observeMessages().collectAsState(initial = emptyList())
+    val memories by repository.observeMemories().collectAsState(initial = emptyList())
+    var draft by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("Tamil • Tanglish • English") }
+    var busy by remember { mutableStateOf(false) }
+    var listening by remember { mutableStateOf(false) }
+    var speechLanguage by remember { mutableStateOf("ta-IN") }
+    val speech = remember(activity) { activity?.let { SpeechInputController(it) } }
+    val microphonePermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            speech?.start(
+                speechLanguage,
+                onResult = { recognized -> draft = listOf(draft, recognized).filter { it.isNotBlank() }.joinToString(" ") },
+                onError = { status = it },
+                onListening = { listening = it }
+            )
+        } else {
+            status = "Microphone permission was not granted."
+        }
+    }
+
+    LaunchedEffect(userId) {
+        if (userId.isNotBlank()) {
+            repository.restoreMemories(userId)?.let { status = it }
+        }
+    }
+    DisposableEffect(speech) {
+        onDispose { speech?.release() }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        Text("Talk naturally with SHALU. Ask questions or give a task.", style = MaterialTheme.typography.bodyMedium)
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().height(260.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (messages.isEmpty()) {
+                item {
+                    Text("Vanakkam! Start chatting in Tamil, Tanglish or English.")
+                }
+            }
+            items(messages, key = { it.id }) { message ->
+                ChatBubble(message)
+            }
+        }
+        OutlinedTextField(
+            value = draft,
+            onValueChange = { draft = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Message SHALU") },
+            minLines = 2,
+            maxLines = 4
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                enabled = draft.isNotBlank() && !busy && userId.isNotBlank(),
+                onClick = {
+                    val textToSend = draft.trim()
+                    draft = ""
+                    busy = true
+                    status = "SHALU is thinking…"
+                    scope.launch {
+                        try {
+                            val result = repository.send(userId, textToSend)
+                            status = result.syncWarning ?: "Reply received."
+                        } catch (error: Exception) {
+                            status = error.localizedMessage ?: "Could not get an AI response."
+                        } finally {
+                            busy = false
+                        }
+                    }
+                }
+            ) { Text(if (busy) "Thinking…" else "Send") }
+            OutlinedButton(
+                enabled = !listening && !busy,
+                onClick = {
+                    speechLanguage = "ta-IN"
+                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                        PackageManager.PERMISSION_GRANTED) {
+                        speech?.start("ta-IN",
+                            onResult = { draft = listOf(draft, it).filter { part -> part.isNotBlank() }.joinToString(" ") },
+                            onError = { status = it },
+                            onListening = { listening = it })
+                    } else microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
+                }
+            ) { Text(if (listening) "Listening…" else "🎙 தமிழ்") }
+            OutlinedButton(
+                enabled = !listening && !busy,
+                onClick = {
+                    speechLanguage = "en-IN"
+                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                        PackageManager.PERMISSION_GRANTED) {
+                        speech?.start("en-IN",
+                            onResult = { draft = listOf(draft, it).filter { part -> part.isNotBlank() }.joinToString(" ") },
+                            onError = { status = it },
+                            onListening = { listening = it })
+                    } else microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
+                }
+            ) { Text("🎙 English") }
+        }
+        Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+        Text("Saved memories: ${memories.size}. Use “Remember that …”, “What do you remember?” or “Forget …”.",
+            style = MaterialTheme.typography.bodySmall)
+        Text("Memory is saved only when you explicitly ask. Chat history and memories stay local first and sync to your signed-in Firebase profile when permitted.",
+            style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun ChatBubble(message: ChatMessageEntity) {
+    val isUser = message.role == "user"
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = androidx.compose.material3.CardDefaults.cardColors(
+            containerColor = if (isUser) MaterialTheme.colorScheme.secondaryContainer
+            else MaterialTheme.colorScheme.surfaceVariant
+        )
+    ) {
+        Column(Modifier.padding(10.dp)) {
+            Text(if (isUser) "You" else "SHALU", style = MaterialTheme.typography.labelMedium)
+            Spacer(Modifier.height(3.dp))
+            Text(message.text, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
