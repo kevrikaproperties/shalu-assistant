@@ -34,6 +34,16 @@ import com.shalu.assistant.ui.theme.ShaluTheme
 import com.shalu.assistant.ui.auth.LoginScreen
 import com.shalu.assistant.ui.auth.OtpScreen
 import com.shalu.assistant.ui.ChatPanel
+import com.shalu.assistant.ui.ShaluWorkspaceTabs
+import com.shalu.assistant.ui.MasterControlDashboard
+import com.shalu.assistant.ui.BookingAssistantSection
+import com.shalu.assistant.ui.EnglishMessageTranslator
+import com.shalu.assistant.modules.SpeechInputController
+import com.shalu.assistant.data.ChatRepository
+import androidx.lifecycle.lifecycleScope
+import android.widget.Toast
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.Firebase
 import com.google.firebase.appcheck.appCheck
@@ -46,6 +56,7 @@ class MainActivity : AppCompatActivity() {
     private val authVm: AuthViewModel by viewModels { AuthViewModel.factory(this) }
     private var emailLink by mutableStateOf<String?>(null)
     private var voice: TamilEnglishVoiceController? = null
+    private var wakeSpeech: SpeechInputController? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -73,17 +84,38 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+        if (intent?.getBooleanExtra("shalu_wake_word", false) == true) startWakeSpeech()
+    }
+
+    private fun startWakeSpeech() {
+        wakeSpeech?.release()
+        wakeSpeech = SpeechInputController(this)
+        wakeSpeech?.start(
+            java.util.Locale.getDefault().toLanguageTag(),
+            onResult = { spoken ->
+                val uid = FirebaseAuth.getInstance().currentUser?.uid
+                if (uid != null) lifecycleScope.launch(Dispatchers.IO) {
+                    runCatching { ChatRepository(this@MainActivity).send(uid, spoken) }
+                        .onFailure { error -> runOnUiThread { Toast.makeText(this@MainActivity, error.localizedMessage ?: "Could not send voice message", Toast.LENGTH_LONG).show() } }
+                }
+            },
+            onFailure = { message -> Toast.makeText(this, message, Toast.LENGTH_SHORT).show() },
+            onListening = { }
+        )
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         emailLink = intent.data?.toString()
+        if (intent.getBooleanExtra("shalu_wake_word", false)) startWakeSpeech()
     }
 
     override fun onDestroy() {
         voice?.release()
         voice = null
+        wakeSpeech?.release()
+        wakeSpeech = null
         super.onDestroy()
     }
 }
@@ -191,6 +223,12 @@ private fun PersonalHomeContent(voice: TamilEnglishVoiceController?, onSignOut: 
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
+                Section("Today at a glance") {
+                    Text("${reminders.count { !it.completed }} active reminders • ${moodEntries.size} mood check-ins")
+                    Text(if (reminders.any { !it.completed }) "Suggestion: review your next reminder and keep one small priority for today." else "Suggestion: add one priority for today when you are ready.")
+                }
+            }
+            item {
                 Section("Vanakkam! ❤️") {
                     Text("Your personal space for Tamil, Tanglish & English.")
                     Text("Daily reminders, gentle check-ins and privacy-first Android controls.")
@@ -264,7 +302,7 @@ private fun PersonalHomeContent(voice: TamilEnglishVoiceController?, onSignOut: 
                         Text("Tamil script: " + MessageLanguageHelper.transliterateTanglish(mood))
                     }
                     Button(enabled = mood.isNotBlank(), onClick = {
-                        status = MessageLanguageHelper.moodResponse(mood)
+                        status = if (com.shalu.assistant.modules.ShaluModulePrefs.enabled(context, "emotional_reminders", true)) MessageLanguageHelper.moodResponse(mood) else "Mood saved. Emotional reminder suggestions are currently switched off."
                         scope.launch {
                             val savedMood = mood.trim()
                             runCatching {
@@ -292,6 +330,9 @@ private fun PersonalHomeContent(voice: TamilEnglishVoiceController?, onSignOut: 
                             style = MaterialTheme.typography.bodySmall)
                     }
                 }
+            }
+            item {
+                EnglishMessageTranslator()
             }
             item {
                 Section("Tamil / Tanglish / English message helper") {

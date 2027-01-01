@@ -5,6 +5,8 @@ import android.net.Uri
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import com.shalu.assistant.modules.GeminiChatEngine
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -42,12 +44,16 @@ import java.net.URLEncoder
  var emotion by remember{mutableStateOf(ShaluModulePrefs.enabled(c,"emotional_reminders",true))}
  var blocked by remember{mutableStateOf(ShaluModulePrefs.blockedPackages(c).joinToString(","))}
  var msg by remember{mutableStateOf("Android controls device authentication and background permissions.")}
+ val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+  if (granted) { ShaluModulePrefs.setEnabled(c, "wake_word", true); val i=Intent(c,ShaluWakeWordService::class.java); if(android.os.Build.VERSION.SDK_INT>=26)c.startForegroundService(i) else c.startService(i); wake=true }
+  else { wake=false; ShaluModulePrefs.setEnabled(c, "wake_word", false); msg="Microphone permission denied; wake-word remains off." }
+ }
  fun set(k:String,v:Boolean)=ShaluModulePrefs.setEnabled(c,k,v)
  AdvancedSection("Master Control • All modules"){
   ModuleSwitch("Call management announcements",call){call=it;set("call_management",it)}
   ModuleSwitch("WhatsApp notification screening",wa){wa=it;set("whatsapp_screening",it)}
   ModuleSwitch("Notification read-aloud",notice){notice=it;set("notification_read_aloud",it)}
-  ModuleSwitch("Hi Shalu wake-word",wake){wake=it;set("wake_word",it);val i=Intent(c,ShaluWakeWordService::class.java);if(it)try{if(android.os.Build.VERSION.SDK_INT>=26)c.startForegroundService(i)else c.startService(i)}catch(_:Exception){wake=false;set("wake_word",false);msg="Could not start microphone service. Check microphone permission and Android restrictions."}else c.stopService(i)}
+  ModuleSwitch("Hi Shalu wake-word",wake){ enabled -> if(enabled && ContextCompat.checkSelfPermission(c, android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) { micPermission.launch(android.Manifest.permission.RECORD_AUDIO) } else { wake=enabled; set("wake_word",enabled); val i=Intent(c,ShaluWakeWordService::class.java); if(enabled) try { if(android.os.Build.VERSION.SDK_INT>=26)c.startForegroundService(i) else c.startService(i) } catch(_:Exception) { wake=false;set("wake_word",false);msg="Could not start microphone service. Check Android restrictions." } else c.stopService(i) } }
   ModuleSwitch("Shopping & booking assistant",booking){booking=it;set("booking_assistant",it)}
   ModuleSwitch("Emotional reminders",emotion){emotion=it;set("emotional_reminders",it)}
   Divider()
@@ -137,5 +143,24 @@ private fun AdvancedSection(title: String, content: @Composable ColumnScope.() -
    Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
    content()
   })
+ }
+}
+
+@Composable
+fun EnglishMessageTranslator() {
+ val scope=rememberCoroutineScope()
+ var source by remember{mutableStateOf("")}
+ var result by remember{mutableStateOf("")}
+ var loading by remember{mutableStateOf(false)}
+ var error by remember{mutableStateOf("")}
+ AdvancedSection("Tamil / Tanglish → polished English") {
+  OutlinedTextField(source,{source=it},label={Text("Enter Tamil, Tanglish or mixed text")},modifier=Modifier.fillMaxWidth())
+  Button(enabled=source.isNotBlank()&&!loading,onClick={
+   loading=true;error="";result=""
+   scope.launch{runCatching{GeminiChatEngine().translateToEnglish(source)}.onSuccess{result=it}.onFailure{error=it.localizedMessage?: "Translation unavailable" };loading=false}
+  }){Text(if(loading)"Translating…" else "Convert to natural English")}
+  if(result.isNotBlank()){Text(result);OutlinedButton(onClick={val i=Intent(Intent.ACTION_SEND).apply{type="text/plain";putExtra(Intent.EXTRA_TEXT,result)};LocalContext.current.startActivity(Intent.createChooser(i,"Share English message"))}){Text("Share English message")}}
+  if(error.isNotBlank())Text(error,color=MaterialTheme.colorScheme.error)
+  Text("AI translation requires network access. Review names, numbers and business details before sending.",style=MaterialTheme.typography.bodySmall)
  }
 }

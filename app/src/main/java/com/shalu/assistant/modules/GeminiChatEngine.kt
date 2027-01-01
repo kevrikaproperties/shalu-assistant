@@ -48,4 +48,19 @@ class GeminiChatEngine {
         return response.text?.trim()?.takeIf { it.isNotBlank() }
             ?: throw IllegalStateException("The AI model returned an empty response.")
     }
+    suspend fun translateToEnglish(text: String): String {
+        require(text.isNotBlank()) { "Enter text to translate." }
+        val prompt = """
+            Translate the following Tamil, Tanglish or mixed Tamil-English message into clear, grammatically correct natural English.
+            Preserve the exact meaning, names, phone numbers, dates, amounts and intent. Do not add facts.
+            Return only the translated message.
+            Message:
+            $text
+        """.trimIndent()
+        val model = Firebase.ai(backend = GenerativeBackend.googleAI(), useLimitedUseAppCheckTokens = true)
+            .generativeModel("gemini-3.5-flash-lite")
+        return model.generateContent(prompt).text?.trim()?.takeIf { it.isNotBlank() }
+            ?: throw IllegalStateException("The translation model returned an empty response.")
+    }
+
 }
