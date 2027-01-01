@@ -97,13 +97,15 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
     val notificationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { notificationAllowed = it }
+    val notificationSettings = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { notificationAccess = ServiceAccess.hasNotificationAccess(context) }
+    val callRoleRequest = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { callRole = ServiceAccess.hasCallScreeningRole(context) }
 
     LaunchedEffect(Unit) {
-        if (Build.VERSION.SDK_INT >= 29) {
-            val roles = context.getSystemService(RoleManager::class.java)
-            callRole = roles.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING) &&
-                roles.isRoleHeld(RoleManager.ROLE_CALL_SCREENING)
-        }
+        callRole = ServiceAccess.hasCallScreeningRole(context)
         runCatching { repo.syncToCloud() }
     }
 
@@ -218,14 +220,13 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
                         if (Build.VERSION.SDK_INT >= 29) {
                             val roles = context.getSystemService(RoleManager::class.java)
                             if (roles.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING)) {
-                                context.startActivity(roles.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING))
+                                callRoleRequest.launch(roles.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING))
                             } else status = "Call screening role unavailable on this device."
                         } else status = "Call screening requires Android 10 or later."
                     }) { Text("Request call screening role") }
                     Text("Notification access: " + if (notificationAccess) "Granted" else "Not granted")
                     Button(onClick = {
-                        context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-                        notificationAccess = ServiceAccess.hasNotificationAccess(context)
+                        notificationSettings.launch(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                     }) { Text("Open notification access settings") }
                     Text("Call screening service currently allows calls. Notification listener does not read or store notification contents.")
                 }
