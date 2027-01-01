@@ -92,6 +92,7 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
     var voiceLock by remember { mutableStateOf(ShaluCore.isVoiceLockEnabled(context)) }
     var notificationAccess by remember { mutableStateOf(ServiceAccess.hasNotificationAccess(context)) }
     var callRole by remember { mutableStateOf(false) }
+    var exactAlarmAllowed by remember { mutableStateOf(Build.VERSION.SDK_INT < 31 || context.getSystemService(android.app.AlarmManager::class.java).canScheduleExactAlarms()) }
     var notificationAllowed by remember {
         mutableStateOf(Build.VERSION.SDK_INT < 33 ||
             context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
@@ -106,9 +107,13 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
     val callRoleRequest = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { callRole = ServiceAccess.hasCallScreeningRole(context) }
+    val exactAlarmSettings = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { exactAlarmAllowed = Build.VERSION.SDK_INT < 31 || context.getSystemService(android.app.AlarmManager::class.java).canScheduleExactAlarms() }
 
     LaunchedEffect(Unit) {
         callRole = ServiceAccess.hasCallScreeningRole(context)
+        exactAlarmAllowed = Build.VERSION.SDK_INT < 31 || context.getSystemService(android.app.AlarmManager::class.java).canScheduleExactAlarms()
         runCatching { repo.syncToCloud() }
     }
 
@@ -143,12 +148,13 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
                     Button(enabled = title.isNotBlank() && (hoursAhead.toLongOrNull() ?: 0L) in 1L..720L, onClick = {
                         val due = System.currentTimeMillis() + (hoursAhead.toLong() * 3_600_000L)
                         val savedTitle = title.trim()
+                        val repeats = dailyRepeat
                         scope.launch {
-                            val id = repo.add(savedTitle, due, mood, dailyRepeat)
-                            ReminderScheduler.schedule(context, id, savedTitle, due, dailyRepeat)
+                            val id = repo.add(savedTitle, due, mood, repeats)
+                            ReminderScheduler.schedule(context, id, savedTitle, due, repeats)
                             runCatching { repo.syncToCloud() }
                             title = ""
-                            status = if (dailyRepeat) "Daily reminder scheduled on this device." else "Reminder scheduled on this device."
+                            status = if (repeats) "Daily reminder scheduled on this device." else "Reminder scheduled on this device."
                             dailyRepeat = false
                         }
                     }) { Text("Schedule reminder") }
@@ -208,9 +214,18 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (draftMessage.isNotBlank()) {
-                        Text("Detected language: " + MessageLanguageHelper.detect(draftMessage).name)
-                        if (MessageLanguageHelper.detect(draftMessage) == com.shalu.assistant.modules.ShaluLanguage.TANGLISH) {
-                            Text("Tamil script: " + MessageLanguageHelper.transliterateTanglish(draftMessage))
+                        val detected = MessageLanguageHelper.detect(draftMessage)
+                        val tamilScript = MessageLanguageHelper.transliterateTanglish(draftMessage)
+                        Text("Detected language: " + detected.name)
+                        if (detected == com.shalu.assistant.modules.ShaluLanguage.TANGLISH) {
+                            Text("Tamil script: " + tamilScript)
+                            OutlinedButton(onClick = {
+                                val share = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, tamilScript)
+                                }
+                                context.startActivity(Intent.createChooser(share, "Share Tamil message"))
+                            }) { Text("Share Tamil-script version") }
                         }
                     }
                     Button(enabled = draftMessage.isNotBlank(), onClick = {
@@ -243,6 +258,12 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
                         Button(onClick = {
                             notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                         }) { Text("Grant notification permission") }
+                    }
+                    Text("Exact alarm access: " + if (exactAlarmAllowed) "Granted / not required" else "Not granted — reminders may be delayed")
+                    if (Build.VERSION.SDK_INT >= 31 && !exactAlarmAllowed) {
+                        OutlinedButton(onClick = {
+                            exactAlarmSettings.launch(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))
+                        }) { Text("Allow exact alarms") }
                     }
                     Text("Call screening role: " + if (callRole) "Granted" else "Not granted")
                     Button(onClick = {
@@ -307,6 +328,7 @@ private fun ReminderCard(item: ReminderEntity, onDone: () -> Unit, onDelete: () 
             Text(item.title, style = MaterialTheme.typography.titleMedium)
             Text(DateFormat.getDateTimeInstance().format(Date(item.dueAtMillis)))
             if (item.mood.isNotBlank()) Text("Mood: " + item.mood)
+            if (item.dailyRepeat) Text("Repeats every day", color = MaterialTheme.colorScheme.primary)
             if (item.dailyRepeat) Text("Repeats every day", color = MaterialTheme.colorScheme.primary)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!item.completed) Button(onClick = onDone) { Text("Done") }
