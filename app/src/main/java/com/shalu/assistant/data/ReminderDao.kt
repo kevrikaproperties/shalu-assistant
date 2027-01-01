@@ -31,4 +31,7 @@ interface ReminderDao {
 
     @Query("SELECT * FROM reminders WHERE id = :id LIMIT 1")
     suspend fun findById(id: Long): ReminderEntity?
+
+    @Query("UPDATE reminders SET dueAtMillis = :dueAt, updatedAtMillis = :updatedAt WHERE id = :id")
+    suspend fun updateDueAt(id: Long, dueAt: Long, updatedAt: Long = System.currentTimeMillis())
 }
