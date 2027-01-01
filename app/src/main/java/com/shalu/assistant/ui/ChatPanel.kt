@@ -1,7 +1,6 @@
 package com.shalu.assistant.ui
 
 import android.Manifest
-import android.app.Activity
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -43,7 +42,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun ChatPanel(userId: String) {
     val context = LocalContext.current
-    val activity = context as? Activity
     val repository = remember { ChatRepository(context) }
     val scope = rememberCoroutineScope()
     val messages by repository.observeMessages().collectAsState(initial = emptyList())
@@ -53,7 +51,7 @@ fun ChatPanel(userId: String) {
     var busy by remember { mutableStateOf(false) }
     var listening by remember { mutableStateOf(false) }
     var speechLanguage by remember { mutableStateOf("ta-IN") }
-    val speech = remember(activity) { activity?.let { SpeechInputController(it) } }
+    val speech = remember(context) { SpeechInputController(context) }
     val microphonePermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
