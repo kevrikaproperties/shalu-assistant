@@ -3,6 +3,9 @@ package com.shalu.assistant.ui.auth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -23,7 +26,7 @@ import com.shalu.assistant.auth.AuthViewModel
 fun OtpScreen(viewModel: AuthViewModel) {
     val state by viewModel.state.collectAsState()
     var code by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Verify your mobile number", style = MaterialTheme.typography.headlineSmall)
         Text("Enter the six-digit SMS code sent to ${state.phone}.")
         OutlinedTextField(
