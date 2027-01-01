@@ -59,6 +59,7 @@ fun KevrikaCrmWorkspace() {
     var plotArea by remember { mutableStateOf(prefs.getString("plotArea_${crmSites.first().id}", "").orEmpty()) }
     var facing by remember { mutableStateOf(prefs.getString("facing_${crmSites.first().id}", "").orEmpty()) }
     var projectNote by remember { mutableStateOf(prefs.getString("projectNote_${crmSites.first().id}", "").orEmpty()) }
+    var bankPreapproved by remember { mutableStateOf(prefs.getBoolean("loan_preapproved_${crmSites.first().id}", false)) }
     var customer by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var plotNo by remember { mutableStateOf("1") }
@@ -174,6 +175,7 @@ fun KevrikaCrmWorkspace() {
                     plotArea=prefs.getString("plotArea_${site.id}","").orEmpty()
                     facing=prefs.getString("facing_${site.id}","").orEmpty()
                     projectNote=prefs.getString("projectNote_${site.id}","").orEmpty()
+                    bankPreapproved=prefs.getBoolean("loan_preapproved_${site.id}",false)
                     latitude=prefs.getString("lat_${site.id}","").orEmpty()
                     longitude=prefs.getString("lng_${site.id}","").orEmpty()
                 }, label={Text(site.name)})
@@ -207,6 +209,11 @@ fun KevrikaCrmWorkspace() {
                 OutlinedTextField(plotArea,{plotArea=it.filter(Char::isDigit)},label={Text("Typical plot area (sq.ft)")},modifier=Modifier.fillMaxWidth())
                 OutlinedTextField(facing,{facing=it},label={Text("Facing (e.g. East / North)")},modifier=Modifier.fillMaxWidth())
                 OutlinedTextField(projectNote,{projectNote=it},label={Text("DTCP / project note (optional)")},modifier=Modifier.fillMaxWidth())
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                    Checkbox(checked=bankPreapproved,onCheckedChange={bankPreapproved=it})
+                    Text("Lender pre-approval confirmed for this site")
+                }
+                if(bankPreapproved) Text("🏦 Bank pre-approval marked • confirm expiry and conditions with lender",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.primary)
                 OutlinedButton(onClick={
                     prefs.edit()
                         .putString("siteName_${selectedSite.id}",siteName)
@@ -216,6 +223,7 @@ fun KevrikaCrmWorkspace() {
                         .putString("plotArea_${selectedSite.id}",plotArea)
                         .putString("facing_${selectedSite.id}",facing)
                         .putString("projectNote_${selectedSite.id}",projectNote)
+                        .putBoolean("loan_preapproved_${selectedSite.id}",bankPreapproved)
                         .apply()
                     status="Saved ${selectedSite.name} details locally."
                 }) { Text("Save site details") }
