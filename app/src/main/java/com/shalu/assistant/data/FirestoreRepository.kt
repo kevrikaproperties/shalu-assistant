@@ -4,7 +4,10 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.tasks.await
 
-class FirestoreRepository(private val db: FirebaseFirestore = FirebaseFirestore.getInstance()) {
+class FirestoreRepository {
+    // Lazy so the app can launch and use Room before google-services.json is installed.
+    private val db: FirebaseFirestore by lazy { FirebaseFirestore.getInstance() }
+
     suspend fun saveUserProfile(uid: String, profile: Map<String, Any?>) {
         require(uid.isNotBlank()) { "A signed-in user is required." }
         db.collection("users").document(uid)
