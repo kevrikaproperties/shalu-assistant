@@ -14,6 +14,9 @@ interface MoodDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entry: MoodEntryEntity): Long
 
+    @Query("SELECT * FROM mood_entries ORDER BY createdAtMillis DESC")
+    suspend fun getAll(): List<MoodEntryEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(entries: List<MoodEntryEntity>)
 }
