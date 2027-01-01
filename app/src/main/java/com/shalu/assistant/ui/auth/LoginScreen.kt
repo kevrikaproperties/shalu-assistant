@@ -24,15 +24,15 @@ fun LoginScreen(
     viewModel: AuthViewModel,
     hostingDomain: String,
     emailLink: String? = null,
-    onEmailVerified: () -> Unit = {}
+    onAuthenticated: () -> Unit = {}
 ) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
     LaunchedEffect(emailLink) {
         if (!emailLink.isNullOrBlank()) viewModel.completeEmailLink(emailLink)
     }
-    LaunchedEffect(state.emailVerified) {
-        if (state.emailVerified) onEmailVerified()
+    LaunchedEffect(state.authenticated) {
+        if (state.authenticated) onAuthenticated()
     }
 
     Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
