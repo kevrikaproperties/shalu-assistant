@@ -264,7 +264,10 @@ fun KevrikaCrmWorkspace() {
             Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 Text("Customer pipeline",style=MaterialTheme.typography.titleMedium)
                 val stages=listOf("New","Follow-up","Booking","Registration")
-                TabRow(selectedTabIndex=stage) { stages.forEachIndexed { i,s -> Tab(stage==i,{stage=i},text={Text(s)}) } }
+                TabRow(selectedTabIndex=stage) { stages.forEachIndexed { i,s ->
+                    val count = records.count { it.split("|").getOrNull(4) == s }
+                    Tab(stage==i,{stage=i},text={Text("$s • $count")})
+                } }
                 OutlinedTextField(customer,{customer=it},label={Text("Customer name")},modifier=Modifier.fillMaxWidth())
                 OutlinedTextField(phone,{phone=it},label={Text("Phone")},modifier=Modifier.fillMaxWidth())
                 OutlinedTextField(plotNo,{plotNo=it},label={Text("Linked plot number")},modifier=Modifier.fillMaxWidth())
