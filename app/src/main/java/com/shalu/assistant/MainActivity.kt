@@ -7,6 +7,7 @@ import android.app.role.RoleManager
 import android.provider.Settings
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.*
@@ -228,7 +229,7 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
                     }
                     Text("Biometric uses Android device authentication, not voice-print recognition.")
                     TextButton(onClick = {
-                        val activity = context as? androidx.fragment.app.FragmentActivity
+                        val activity = context as? androidx.appcompat.app.AppCompatActivity
                         if (activity != null) BiometricGate.authenticate(activity) {
                             status = if (it) "Device authentication accepted." else "Authentication not completed."
                         }
