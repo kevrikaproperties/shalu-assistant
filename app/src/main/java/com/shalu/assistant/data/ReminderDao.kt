@@ -25,4 +25,7 @@ interface ReminderDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(items: List<ReminderEntity>)
+
+    @Query("INSERT INTO reminders (id, title, dueAtMillis, mood, completed, updatedAtMillis) VALUES (:id, :title, :dueAtMillis, :mood, :completed, :updatedAtMillis) ON CONFLICT(id) DO UPDATE SET title = excluded.title, dueAtMillis = excluded.dueAtMillis, mood = excluded.mood, completed = excluded.completed, updatedAtMillis = excluded.updatedAtMillis WHERE excluded.updatedAtMillis > reminders.updatedAtMillis")
+    suspend fun mergeRemote(id: Long, title: String, dueAtMillis: Long, mood: String, completed: Boolean, updatedAtMillis: Long)
 }
