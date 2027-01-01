@@ -42,6 +42,7 @@ import androidx.core.content.ContextCompat
 import com.shalu.assistant.data.ChatMessageEntity
 import com.shalu.assistant.data.ChatRepository
 import com.shalu.assistant.modules.SpeechInputController
+import com.shalu.assistant.modules.ShaluConversationMode
 import kotlinx.coroutines.launch
 
 @Composable
@@ -57,6 +58,7 @@ fun ChatPanel(userId: String) {
     var listening by remember { mutableStateOf(false) }
     val reactions = remember { mutableStateMapOf<String, String>() }
     var speechLanguage by remember { mutableStateOf("ta-IN") }
+    var conversationMode by remember { mutableStateOf(ShaluConversationMode.JUST_US) }
     val speech = remember(context) { SpeechInputController(context) }
     val microphonePermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -90,6 +92,20 @@ fun ChatPanel(userId: String) {
                 Text("Talk naturally • Tamil • Tanglish • English", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
             }
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.material3.FilterChip(
+                selected = conversationMode == ShaluConversationMode.JUST_US,
+                onClick = { conversationMode = ShaluConversationMode.JUST_US },
+                label = { Text("💗 Just Us") }
+            )
+            androidx.compose.material3.FilterChip(
+                selected = conversationMode == ShaluConversationMode.WORK,
+                onClick = { conversationMode = ShaluConversationMode.WORK },
+                label = { Text("💼 Work / CRM") }
+            )
+        }
+        Text(if(conversationMode == ShaluConversationMode.WORK) "Professional business assistant mode." else "Everyday Trichy Tamil / Tanglish companion mode.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
         Text("Ask a question or give a task. I’m listening.", style = MaterialTheme.typography.bodyMedium)
         LazyColumn(
             modifier = Modifier.fillMaxWidth().height(260.dp),
@@ -132,7 +148,7 @@ fun ChatPanel(userId: String) {
                     status = "SHALU is thinking…"
                     scope.launch {
                         try {
-                            val result = repository.send(userId, textToSend)
+                            val result = repository.send(userId, textToSend, conversationMode)
                             status = result.syncWarning ?: "Reply received."
                         } catch (error: Exception) {
                             status = error.localizedMessage ?: "Could not get an AI response."
