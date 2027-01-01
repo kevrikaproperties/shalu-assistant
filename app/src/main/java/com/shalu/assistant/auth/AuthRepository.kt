@@ -24,7 +24,7 @@ class AuthRepository(context: Context) {
             "Configure your Firebase Hosting domain first."
         }
         val settings = ActionCodeSettings.newBuilder()
-            .setUrl("https://$hostingDomain/finishSignIn")
+            .setUrl("https://$hostingDomain/")
             .setHandleCodeInApp(true)
             .setAndroidPackageName(packageName, true, null).build()
         requireAuth().sendSignInLinkToEmail(email.trim(), settings).await()
