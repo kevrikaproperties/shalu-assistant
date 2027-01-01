@@ -19,20 +19,27 @@ class ReminderRepository(context: Context) {
     suspend fun add(title: String, dueAtMillis: Long, mood: String = ""): Long =
         reminders.insert(ReminderEntity(title = title, dueAtMillis = dueAtMillis, mood = mood))
     suspend fun complete(id: Long) = reminders.complete(id)
-    suspend fun delete(id: Long) = reminders.delete(id)
+    suspend fun delete(id: Long) {
+        reminders.delete(id)
+        if (FirebaseApp.getApps(appContext).isEmpty()) return
+        val user = FirebaseAuth.getInstance().currentUser ?: return
+        FirebaseFirestore.getInstance().collection("users").document(user.uid)
+            .collection("reminders").document(id.toString()).delete().await()
+    }
     suspend fun addMood(mood: String, response: String): Long =
         moods.insert(MoodEntryEntity(mood = mood, response = response))
 
-    // Room remains the source of truth; cloud sync is skipped until Firebase is configured.
+    // Local Room is the source of truth. Newer timestamps win during best-effort cloud merge.
     suspend fun syncToCloud() {
         if (FirebaseApp.getApps(appContext).isEmpty()) return
         val user = FirebaseAuth.getInstance().currentUser ?: return
         val root = FirebaseFirestore.getInstance().collection("users").document(user.uid)
         val reminderCollection = root.collection("reminders")
-        val remoteReminders = reminderCollection.get().await().documents.mapNotNull { doc ->
-            val id = doc.id.toLongOrNull() ?: return@mapNotNull null
-            val title = doc.getString("title") ?: return@mapNotNull null
-            ReminderEntity(
+
+        reminderCollection.get().await().documents.forEach { doc ->
+            val id = doc.id.toLongOrNull() ?: return@forEach
+            val title = doc.getString("title") ?: return@forEach
+            reminders.mergeRemote(
                 id = id,
                 title = title,
                 dueAtMillis = doc.getLong("dueAtMillis") ?: 0L,
@@ -41,7 +48,6 @@ class ReminderRepository(context: Context) {
                 updatedAtMillis = doc.getLong("updatedAtMillis") ?: 0L
             )
         }
-        if (remoteReminders.isNotEmpty()) reminders.upsertAll(remoteReminders)
         reminders.changedSince(0L).forEach { item ->
             reminderCollection.document(item.id.toString()).set(
                 mapOf(
@@ -55,17 +61,16 @@ class ReminderRepository(context: Context) {
         }
 
         val moodCollection = root.collection("mood_checkins")
-        val remoteMoods = moodCollection.get().await().documents.mapNotNull { doc ->
-            val id = doc.id.toLongOrNull() ?: return@mapNotNull null
-            val mood = doc.getString("mood") ?: return@mapNotNull null
-            MoodEntryEntity(
+        moodCollection.get().await().documents.forEach { doc ->
+            val id = doc.id.toLongOrNull() ?: return@forEach
+            val mood = doc.getString("mood") ?: return@forEach
+            moods.mergeRemote(
                 id = id,
                 mood = mood,
                 response = doc.getString("response").orEmpty(),
                 createdAtMillis = doc.getLong("createdAtMillis") ?: 0L
             )
         }
-        if (remoteMoods.isNotEmpty()) moods.upsertAll(remoteMoods)
         moods.getAll().forEach { entry ->
             moodCollection.document(entry.id.toString()).set(
                 mapOf(
