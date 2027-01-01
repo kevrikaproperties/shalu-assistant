@@ -2,6 +2,7 @@ package com.shalu.assistant.modules
 
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeBackend
+import com.google.firebase.ai.ai
 import com.shalu.assistant.data.ChatMessageEntity
 
 /**
@@ -41,8 +42,8 @@ class GeminiChatEngine {
             SHALU:
         """.trimIndent()
 
-        val model = Firebase.ai(backend = GenerativeBackend.googleAI())
-            .generativeModel("gemini-4-hydrogen")
+        val model = Firebase.ai(backend = GenerativeBackend.googleAI(), useLimitedUseAppCheckTokens = true)
+            .generativeModel("gemini-3.5-flash-lite")
         val response = model.generateContent(prompt)
         return response.text?.trim()?.takeIf { it.isNotBlank() }
             ?: throw IllegalStateException("The AI model returned an empty response.")
