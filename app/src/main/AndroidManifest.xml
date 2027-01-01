@@ -2,29 +2,32 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
-
-    <application
-        android:allowBackup="false"
-        android:label="Shalu Assistant"
-        android:supportsRtl="true"
-        android:theme="@style/AppTheme">
-        <activity
-            android:name=".MainActivity"
-            android:exported="true">
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <application android:allowBackup="false" android:label="SHALU Personal Assistant"
+        android:supportsRtl="true" android:theme="@style/AppTheme">
+        <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Replace YOUR_PROJECT_ID with the Firebase Hosting project domain. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data
-                    android:scheme="https"
-                    android:host="YOUR_PROJECT_ID.firebaseapp.com"
+                <data android:scheme="https" android:host="YOUR_PROJECT_ID.firebaseapp.com"
                     android:pathPrefix="/__/auth/links" />
             </intent-filter>
         </activity>
+        <receiver android:name=".reminders.ReminderReceiver" android:enabled="true" android:exported="false" />
+        <service android:name=".services.ShaluCallScreeningService"
+            android:permission="android.permission.BIND_SCREENING_SERVICE" android:exported="true">
+            <intent-filter><action android:name="android.telecom.CallScreeningService" /></intent-filter>
+        </service>
+        <service android:name=".services.ShaluNotificationListenerService"
+            android:label="SHALU notification access"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="true">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
+        </service>
     </application>
 </manifest>
