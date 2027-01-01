@@ -44,6 +44,18 @@ jobs:
           test -s gradle/wrapper/gradle-wrapper.properties
           ./gradlew --version
 
+      - name: Create CI debug keystore
+        shell: bash
+        run: |
+          KEYSTORE_DIR="${ANDROID_USER_HOME:-$HOME/.android}"
+          mkdir -p "$KEYSTORE_DIR"
+          keytool -genkeypair -v \
+            -keystore "$KEYSTORE_DIR/debug.keystore" \
+            -storepass android -keypass android \
+            -alias AndroidDebugKey -keyalg RSA -keysize 2048 \
+            -validity 10000 -dname "CN=Android Debug,O=Android,C=US" \
+            -noprompt
+
       - name: Print Android signing fingerprints
         run: ./gradlew :app:signingReport
 
