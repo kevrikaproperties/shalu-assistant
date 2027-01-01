@@ -25,6 +25,14 @@ service cloud.firestore {
       match /mood_checkins/{entryId} {
         allow read, create, update, delete: if ownsUser(uid);
       }
+
+      match /chat_messages/{messageId} {
+        allow read, create, update, delete: if ownsUser(uid);
+      }
+
+      match /memories/{memoryId} {
+        allow read, create, update, delete: if ownsUser(uid);
+      }
     }
   }
 }
