@@ -1,0 +1,30 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function ownsUser(uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.email_verified == true;
+    }
+
+    match /users/{uid} {
+      allow read: if ownsUser(uid);
+      allow create, update: if ownsUser(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.emailVerified == true
+        && request.resource.data.phoneVerified == true
+        && request.resource.data.phoneNumber == request.auth.token.phone_number;
+      allow delete: if false;
+
+      match /reminders/{reminderId} {
+        allow read, create, update, delete: if ownsUser(uid);
+      }
+
+      match /mood_checkins/{entryId} {
+        allow read, create, update, delete: if ownsUser(uid);
+      }
+    }
+  }
+}
