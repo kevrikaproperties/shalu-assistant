@@ -1,50 +1,56 @@
 package com.shalu.assistant.modules
-
 import android.content.Context
 import android.media.AudioAttributes
+import android.os.Bundle
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import java.io.File
 import java.util.Locale
+import java.util.UUID
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
+import kotlinx.coroutines.suspendCancellableCoroutine
 
-/**
- * Uses Android's installed Tamil/English voice as an offline safety net.
- * Android selects the normal media output route (including supported Bluetooth
- * A2DP devices); SHALU deliberately does not force SCO for speech playback.
- */
-class TamilEnglishVoiceController(context: Context) : TextToSpeech.OnInitListener {
-    private var engine: TextToSpeech? = TextToSpeech(context.applicationContext, this)
-    private var ready = false
-
-    override fun onInit(status: Int) {
-        ready = status == TextToSpeech.SUCCESS
-        if (ready) {
-            engine?.setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                    .build()
-            )
-            engine?.setPitch(1.04f)
-            engine?.setSpeechRate(0.94f)
-        }
-    }
-
-    fun speak(text: String, tamil: Boolean = false) {
-        if (!ready || text.isBlank()) return
-        val locale = if (tamil) Locale("ta", "IN") else Locale("en", "IN")
-        val result = engine?.setLanguage(locale) ?: TextToSpeech.ERROR
-        if (result >= TextToSpeech.LANG_AVAILABLE) {
-            engine?.speak(text.trim(), TextToSpeech.QUEUE_FLUSH, null, "shalu_voice")
-        } else {
-            // Preserve intelligible fallback when the requested locale is missing.
-            engine?.language = Locale.getDefault()
-            engine?.speak(text.trim(), TextToSpeech.QUEUE_FLUSH, null, "shalu_voice_fallback")
-        }
-    }
-
-    fun release() {
-        engine?.stop()
-        engine?.shutdown()
-        engine = null
-        ready = false
-    }
+class TamilEnglishVoiceController(context:Context):TextToSpeech.OnInitListener{
+ private var engine:TextToSpeech?=TextToSpeech(context.applicationContext,this)
+ private var ready=false
+ override fun onInit(status:Int){
+  ready=status==TextToSpeech.SUCCESS
+  if(ready){
+   engine?.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+   engine?.setPitch(1.04f);engine?.setSpeechRate(0.94f)
+  }
+ }
+ fun speak(text:String,tamil:Boolean=false){
+  if(!ready||text.isBlank())return
+  val locale=if(tamil)Locale("ta","IN")else Locale("en","IN")
+  val result=engine?.setLanguage(locale)?:TextToSpeech.ERROR
+  if(result>=TextToSpeech.LANG_AVAILABLE)engine?.speak(text.trim(),TextToSpeech.QUEUE_FLUSH,null,"shalu_voice")
+  else{engine?.language=Locale.getDefault();engine?.speak(text.trim(),TextToSpeech.QUEUE_FLUSH,null,"shalu_voice_fallback")}
+ }
+ suspend fun synthesizeToFile(text:String,tamil:Boolean,destination:File):Boolean{
+  if(text.isBlank())return false
+  val initialized=withTimeoutOrNull(10000L){while(!ready&&engine!=null)delay(50L);ready}?:false
+  if(!initialized)return false
+  val localEngine=engine?:return false
+  destination.parentFile?.mkdirs()
+  val locale=if(tamil)Locale("ta","IN")else Locale("en","IN")
+  if(localEngine.setLanguage(locale)<TextToSpeech.LANG_AVAILABLE)localEngine.language=Locale.getDefault()
+  val id="shalu_export_${UUID.randomUUID()}"
+  return suspendCancellableCoroutine{continuation->
+   continuation.invokeOnCancellation{runCatching{localEngine.stop()}}
+   localEngine.setOnUtteranceProgressListener(object:UtteranceProgressListener(){
+    override fun onStart(utteranceId:String)=Unit
+    override fun onDone(utteranceId:String){if(utteranceId==id&&continuation.isActive)continuation.resume(true)}
+    override fun onError(utteranceId:String){if(utteranceId==id&&continuation.isActive)continuation.resume(false)}
+    override fun onError(utteranceId:String,errorCode:Int){if(utteranceId==id&&continuation.isActive)continuation.resume(false)}
+    override fun onStop(utteranceId:String,interrupted:Boolean){if(utteranceId==id&&continuation.isActive)continuation.resume(false)}
+   })
+   val result=localEngine.synthesizeToFile(text.trim(),Bundle(),destination,id)
+   if(result!=TextToSpeech.SUCCESS&&continuation.isActive)continuation.resume(false)
+  }
+ }
+ fun release(){engine?.stop();engine?.shutdown();engine=null;ready=false}
 }

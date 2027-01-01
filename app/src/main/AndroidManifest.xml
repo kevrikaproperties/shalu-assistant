@@ -1,49 +1,44 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
-    <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <application android:allowBackup="false" android:icon="@drawable/ic_shalu_launcher" android:roundIcon="@drawable/ic_shalu_launcher" android:label="SHALU Personal Assistant"
-        android:supportsRtl="true" android:theme="@style/AppTheme">
-        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop" android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="shalu-personal.firebaseapp.com"
-                    android:pathPrefix="/__/auth/links" />
-            </intent-filter>
-        </activity>
-        <receiver android:name=".reminders.ReminderReceiver" android:enabled="true" android:exported="false" />
-        <receiver android:name=".reminders.ReminderBootReceiver" android:enabled="true" android:exported="false">
-            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
-        </receiver>
-        <service android:name=".services.ShaluAccessibilityService"
-            android:label="SHALU lock screen control"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
-            android:exported="true">
-            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
-            <meta-data android:name="android.accessibilityservice" android:resource="@xml/shalu_accessibility_service" />
-        </service>
-        <service android:name=".services.ShaluWakeWordService" android:exported="false" android:foregroundServiceType="microphone" />
-        <service android:name=".services.ShaluCallScreeningService"
-            android:permission="android.permission.BIND_SCREENING_SERVICE" android:exported="true">
-            <intent-filter><action android:name="android.telecom.CallScreeningService" /></intent-filter>
-        </service>
-        <service android:name=".services.ShaluNotificationListenerService"
-            android:label="SHALU notification access"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="true">
-            <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
-        </service>
-    </application>
+ <uses-permission android:name="android.permission.INTERNET"/>
+ <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+ <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+ <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+ <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+ <uses-permission android:name="android.permission.READ_CONTACTS"/>
+ <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+ <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+ <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+ <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+ <application android:allowBackup="false" android:icon="@drawable/ic_shalu_launcher" android:roundIcon="@drawable/ic_shalu_launcher"
+  android:label="SHALU Personal Assistant" android:supportsRtl="true" android:theme="@style/AppTheme">
+  <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop" android:windowSoftInputMode="adjustResize">
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+   <intent-filter android:autoVerify="true">
+    <action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/>
+    <category android:name="android.intent.category.BROWSABLE"/>
+    <data android:scheme="https" android:host="shalu-personal.firebaseapp.com" android:pathPrefix="/__/auth/links"/>
+   </intent-filter>
+  </activity>
+  <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.fileprovider"
+   android:exported="false" android:grantUriPermissions="true">
+   <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths"/>
+  </provider>
+  <receiver android:name=".reminders.ReminderReceiver" android:enabled="true" android:exported="false"/>
+  <receiver android:name=".reminders.ReminderBootReceiver" android:enabled="true" android:exported="false">
+   <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/></intent-filter>
+  </receiver>
+  <service android:name=".services.ShaluAccessibilityService" android:label="SHALU lock screen control"
+   android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true">
+   <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+   <meta-data android:name="android.accessibilityservice" android:resource="@xml/shalu_accessibility_service"/>
+  </service>
+  <service android:name=".services.ShaluWakeWordService" android:exported="false" android:foregroundServiceType="microphone"/>
+  <service android:name=".services.ShaluCallScreeningService" android:permission="android.permission.BIND_SCREENING_SERVICE" android:exported="true">
+   <intent-filter><action android:name="android.telecom.CallScreeningService"/></intent-filter>
+  </service>
+  <service android:name=".services.ShaluNotificationListenerService" android:label="SHALU notification access"
+   android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="true">
+   <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
+  </service>
+ </application>
 </manifest>

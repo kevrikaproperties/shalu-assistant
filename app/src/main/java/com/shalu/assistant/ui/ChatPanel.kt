@@ -1,5 +1,4 @@
 package com.shalu.assistant.ui
-
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -10,9 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import com.shalu.assistant.R
@@ -46,178 +44,121 @@ import com.shalu.assistant.modules.ShaluConversationMode
 import kotlinx.coroutines.launch
 
 @Composable
-fun ChatPanel(userId: String) {
-    val context = LocalContext.current
-    val repository = remember { ChatRepository(context) }
-    val scope = rememberCoroutineScope()
-    val messages by repository.observeMessages().collectAsState(initial = emptyList())
-    val memories by repository.observeMemories().collectAsState(initial = emptyList())
-    var draft by remember { mutableStateOf("") }
-    var status by remember { mutableStateOf("Tamil • Tanglish • English") }
-    var busy by remember { mutableStateOf(false) }
-    var listening by remember { mutableStateOf(false) }
-    val reactions = remember { mutableStateMapOf<String, String>() }
-    var speechLanguage by remember { mutableStateOf("ta-IN") }
-    var conversationMode by remember { mutableStateOf(ShaluConversationMode.JUST_US) }
-    val speech = remember(context) { SpeechInputController(context) }
-    val microphonePermission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            speech?.start(
-                speechLanguage,
-                onResult = { recognized -> draft = listOf(draft, recognized).filter { it.isNotBlank() }.joinToString(" ") },
-                onFailure = { status = it },
-                onListening = { listening = it }
-            )
-        } else {
-            status = "Microphone permission was not granted."
-        }
+fun ChatPanel(userId:String){
+ val context=LocalContext.current
+ val repository=remember{ChatRepository(context)}
+ val scope=rememberCoroutineScope()
+ var draft by remember{mutableStateOf("")}
+ var status by remember{mutableStateOf("Tamil • Tanglish • English")}
+ var busy by remember{mutableStateOf(false)}
+ var listening by remember{mutableStateOf(false)}
+ val reactions=remember{mutableStateMapOf<String,String>()}
+ var speechLanguage by remember{mutableStateOf("ta-IN")}
+ var conversationMode by remember{mutableStateOf(ShaluConversationMode.JUST_US)}
+ val messagesFlow=remember(conversationMode){repository.observeMessages(conversationMode)}
+ val messages by messagesFlow.collectAsState(initial=emptyList())
+ val memories by repository.observeMemories().collectAsState(initial=emptyList())
+ val speech=remember(context){SpeechInputController(context)}
+ val microphonePermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->
+  if(granted) speech?.start(speechLanguage,
+   onResult={recognized->draft=listOf(draft,recognized).filter{it.isNotBlank()}.joinToString(" ")},
+   onFailure={status=it},onListening={listening=it})
+  else status="Microphone permission was not granted."
+ }
+ LaunchedEffect(userId,conversationMode){
+  if(userId.isNotBlank()&&conversationMode==ShaluConversationMode.JUST_US)
+   repository.restoreMemories(userId)?.let{status=it}
+  if(conversationMode==ShaluConversationMode.WORK) status="Work / CRM workspace • separate transcript and storage."
+ }
+ DisposableEffect(speech){onDispose{speech?.release()}}
+ Column(verticalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()){
+  Row(horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+   Image(painter=painterResource(R.drawable.ic_shalu_launcher),contentDescription="SHALU avatar",modifier=Modifier.size(48.dp))
+   Column{
+    Text("SHALU",style=MaterialTheme.typography.titleLarge)
+    Text("Talk naturally • Tamil • Tanglish • English",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.secondary)
+   }
+  }
+  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+   androidx.compose.material3.FilterChip(selected=conversationMode==ShaluConversationMode.JUST_US,
+    onClick={conversationMode=ShaluConversationMode.JUST_US},label={Text("💗 Just Us")})
+   androidx.compose.material3.FilterChip(selected=conversationMode==ShaluConversationMode.WORK,
+    onClick={conversationMode=ShaluConversationMode.WORK},label={Text("💼 Work / CRM")})
+  }
+  Text(if(conversationMode==ShaluConversationMode.WORK)
+   "Professional Kevrika business assistant • Work-only history • no personal memories."
+   else "Everyday Trichy Tamil / Tanglish companion • private personal history and memories.",
+   style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.secondary)
+  Text("Ask a question or give a task. I’m listening.",style=MaterialTheme.typography.bodyMedium)
+  LazyColumn(modifier=Modifier.fillMaxWidth().height(260.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+   if(messages.isEmpty()) item{Text(if(conversationMode==ShaluConversationMode.WORK)
+    "Work chat starts here. This transcript is separate from Just Us."
+    else "Vanakkam! Start chatting in Tamil, Tanglish or English.")}
+   items(messages,key={it.id}){message->
+    ChatBubble(message,reaction=reactions[message.id],onReact={emoji->
+     if(reactions[message.id]==emoji) reactions.remove(message.id) else reactions[message.id]=emoji
+    })
+   }
+  }
+  Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+   listOf("🌸","🫂","🥰","😂","❤️","😴","✨").forEach{sticker->
+    androidx.compose.material3.AssistChip(onClick={draft=(draft+" "+sticker).trim()},label={Text(sticker)})
+   }
+  }
+  OutlinedTextField(value=draft,onValueChange={draft=it},modifier=Modifier.fillMaxWidth(),
+   label={Text("Message SHALU")},minLines=2,maxLines=4)
+  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+   Button(enabled=draft.isNotBlank()&&!busy&&userId.isNotBlank(),onClick={
+    val textToSend=draft.trim();val modeToSend=conversationMode
+    draft="";busy=true;status="SHALU is thinking…"
+    scope.launch{
+     try{val result=repository.send(userId,textToSend,modeToSend);status=result.syncWarning?:"Reply received."}
+     catch(error:Exception){status=error.localizedMessage?:"Could not get an AI response."}
+     finally{busy=false}
     }
-
-    LaunchedEffect(userId) {
-        if (userId.isNotBlank()) {
-            repository.restoreMemories(userId)?.let { status = it }
-        }
-    }
-    DisposableEffect(speech) {
-        onDispose { speech?.release() }
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Image(painter = painterResource(R.drawable.ic_shalu_launcher), contentDescription = "SHALU avatar", modifier = Modifier.size(48.dp))
-            Column {
-                Text("SHALU", style = MaterialTheme.typography.titleLarge)
-                Text("Talk naturally • Tamil • Tanglish • English", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            androidx.compose.material3.FilterChip(
-                selected = conversationMode == ShaluConversationMode.JUST_US,
-                onClick = { conversationMode = ShaluConversationMode.JUST_US },
-                label = { Text("💗 Just Us") }
-            )
-            androidx.compose.material3.FilterChip(
-                selected = conversationMode == ShaluConversationMode.WORK,
-                onClick = { conversationMode = ShaluConversationMode.WORK },
-                label = { Text("💼 Work / CRM") }
-            )
-        }
-        Text(if(conversationMode == ShaluConversationMode.WORK) "Professional business assistant mode." else "Everyday Trichy Tamil / Tanglish companion mode.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
-        Text("Ask a question or give a task. I’m listening.", style = MaterialTheme.typography.bodyMedium)
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth().height(260.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            if (messages.isEmpty()) {
-                item {
-                    Text("Vanakkam! Start chatting in Tamil, Tanglish or English.")
-                }
-            }
-            items(messages, key = { it.id }) { message ->
-                ChatBubble(message, reaction = reactions[message.id], onReact = { emoji ->
-                    if (reactions[message.id] == emoji) reactions.remove(message.id) else reactions[message.id] = emoji
-                })
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("🌸", "🫂", "🥰", "😂", "❤️", "😴", "✨").forEach { sticker ->
-                androidx.compose.material3.AssistChip(
-                    onClick = { draft = (draft + " " + sticker).trim() },
-                    label = { Text(sticker) }
-                )
-            }
-        }
-        OutlinedTextField(
-            value = draft,
-            onValueChange = { draft = it },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("Message SHALU") },
-            minLines = 2,
-            maxLines = 4
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                enabled = draft.isNotBlank() && !busy && userId.isNotBlank(),
-                onClick = {
-                    val textToSend = draft.trim()
-                    draft = ""
-                    busy = true
-                    status = "SHALU is thinking…"
-                    scope.launch {
-                        try {
-                            val result = repository.send(userId, textToSend, conversationMode)
-                            status = result.syncWarning ?: "Reply received."
-                        } catch (error: Exception) {
-                            status = error.localizedMessage ?: "Could not get an AI response."
-                        } finally {
-                            busy = false
-                        }
-                    }
-                }
-            ) { Text(if (busy) "Thinking…" else "Send") }
-            OutlinedButton(
-                enabled = !listening && !busy,
-                onClick = {
-                    speechLanguage = "ta-IN"
-                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-                        PackageManager.PERMISSION_GRANTED) {
-                        speech?.start("ta-IN",
-                            onResult = { draft = listOf(draft, it).filter { part -> part.isNotBlank() }.joinToString(" ") },
-                            onFailure = { status = it },
-                            onListening = { listening = it })
-                    } else microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
-                }
-            ) { Text(if (listening) "Listening…" else "🎙 தமிழ்") }
-            OutlinedButton(
-                enabled = !listening && !busy,
-                onClick = {
-                    speechLanguage = "en-IN"
-                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-                        PackageManager.PERMISSION_GRANTED) {
-                        speech?.start("en-IN",
-                            onResult = { draft = listOf(draft, it).filter { part -> part.isNotBlank() }.joinToString(" ") },
-                            onFailure = { status = it },
-                            onListening = { listening = it })
-                    } else microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
-                }
-            ) { Text("🎙 English") }
-        }
-        Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-        Text("Saved memories: ${memories.size}. Use “Remember that …”, “What do you remember?” or “Forget …”.",
-            style = MaterialTheme.typography.bodySmall)
-        Text("Memory is saved only when you explicitly ask. Chat history and memories stay local first and sync to your signed-in Firebase profile when permitted.",
-            style = MaterialTheme.typography.bodySmall)
-    }
+   }){Text(if(busy)"Thinking…" else "Send")}
+   OutlinedButton(enabled=!listening&&!busy,onClick={
+    speechLanguage="ta-IN"
+    if(ContextCompat.checkSelfPermission(context,Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)
+     speech?.start("ta-IN",onResult={draft=listOf(draft,it).filter{p->p.isNotBlank()}.joinToString(" ")},
+      onFailure={status=it},onListening={listening=it})
+    else microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
+   }){Text(if(listening)"Listening…" else "🎙 தமிழ்")}
+   OutlinedButton(enabled=!listening&&!busy,onClick={
+    speechLanguage="en-IN"
+    if(ContextCompat.checkSelfPermission(context,Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)
+     speech?.start("en-IN",onResult={draft=listOf(draft,it).filter{p->p.isNotBlank()}.joinToString(" ")},
+      onFailure={status=it},onListening={listening=it})
+    else microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
+   }){Text("🎙 English")}
+  }
+  Text(status,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.primary)
+  if(conversationMode==ShaluConversationMode.JUST_US){
+   Text("Personal memories: ${memories.size}. Use “Remember that …”, “What do you remember?” or “Forget …”.",
+    style=MaterialTheme.typography.bodySmall)
+   Text("Just Us uses its own local database and private_personal_chat Firestore collection. Legacy shared history is preserved but never loaded into either mode.",
+    style=MaterialTheme.typography.bodySmall)
+  }else Text("Work uses its own local database and the Work chat_messages Firestore collection. Personal memories are excluded from Work prompts.",
+   style=MaterialTheme.typography.bodySmall)
+ }
 }
-
 @Composable
-private fun ChatBubble(message: ChatMessageEntity, reaction: String?, onReact: (String) -> Unit) {
-    val isUser = message.role == "user"
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = androidx.compose.material3.CardDefaults.cardColors(
-            containerColor = if (isUser) MaterialTheme.colorScheme.secondaryContainer
-            else MaterialTheme.colorScheme.surfaceVariant
-        )
-    ) {
-        Column(Modifier.padding(10.dp)) {
-            Text(if (isUser) "You" else "SHALU", style = MaterialTheme.typography.labelMedium)
-            Spacer(Modifier.height(3.dp))
-            Text(message.text, style = MaterialTheme.typography.bodyMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                listOf("❤️", "😂", "👍", "🥰", "😮").forEach { emoji ->
-                    androidx.compose.material3.TextButton(
-                        onClick = { onReact(emoji) },
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 5.dp, vertical = 0.dp)
-                    ) {
-                        Text(if (reaction == emoji) "$emoji ✓" else emoji)
-                    }
-                }
-            }
-        }
+private fun ChatBubble(message:ChatMessageEntity,reaction:String?,onReact:(String)->Unit){
+ val isUser=message.role=="user"
+ Card(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp),
+  colors=androidx.compose.material3.CardDefaults.cardColors(containerColor=
+   if(isUser) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant)){
+  Column(Modifier.padding(10.dp)){
+   Text(if(isUser)"You" else "SHALU",style=MaterialTheme.typography.labelMedium)
+   Spacer(Modifier.height(3.dp));Text(message.text,style=MaterialTheme.typography.bodyMedium)
+   Row(horizontalArrangement=Arrangement.spacedBy(2.dp)){
+    listOf("❤️","😂","👍","🥰","😮").forEach{emoji->
+     androidx.compose.material3.TextButton(onClick={onReact(emoji)},
+      contentPadding=androidx.compose.foundation.layout.PaddingValues(horizontal=5.dp,vertical=0.dp)){
+      Text(if(reaction==emoji)"$emoji ✓" else emoji)
+     }
     }
+   }
+  }
+ }
 }
