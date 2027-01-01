@@ -1,6 +1,6 @@
 package com.shalu.assistant.ui
 
-import Manifest
+import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -107,7 +107,7 @@ fun CompanionCallEntry() {
     if (open) {
         Dialog(
             onDismissRequest = { open = false; speech.stop() },
-            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+            properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {
             Column(
                 modifier = Modifier.fillMaxSize().background(
