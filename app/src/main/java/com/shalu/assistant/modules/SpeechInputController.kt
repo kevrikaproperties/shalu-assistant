@@ -8,7 +8,8 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 
 class SpeechInputController(context: Context) {
-    private val recognizer = SpeechRecognizer.createSpeechRecognizer(context.applicationContext)
+    private val appContext = context.applicationContext
+    private val recognizer = SpeechRecognizer.createSpeechRecognizer(appContext)
 
     fun start(
         languageTag: String,
@@ -16,7 +17,7 @@ class SpeechInputController(context: Context) {
         onError: (String) -> Unit,
         onListening: (Boolean) -> Unit
     ) {
-        if (!SpeechRecognizer.isRecognitionAvailable(recognizerContext())) {
+        if (!SpeechRecognizer.isRecognitionAvailable(appContext)) {
             onError("Speech recognition is not available on this device.")
             return
         }
@@ -63,7 +64,6 @@ class SpeechInputController(context: Context) {
         recognizer.destroy()
     }
 
-    private fun recognizerContext(): Context = recognizer.applicationContext
 
     private fun errorMessage(code: Int): String = when (code) {
         SpeechRecognizer.ERROR_AUDIO -> "Microphone audio error. Check your microphone."
