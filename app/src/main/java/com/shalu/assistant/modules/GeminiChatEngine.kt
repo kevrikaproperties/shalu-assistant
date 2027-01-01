@@ -9,10 +9,13 @@ import com.shalu.assistant.data.ChatMessageEntity
  * Cloud conversation engine. Firebase AI Logic routes requests through Firebase;
  * no Gemini API key is embedded in the Android application.
  */
+enum class ShaluConversationMode { JUST_US, WORK }
+
 class GeminiChatEngine {
     suspend fun reply(
         recentMessages: List<ChatMessageEntity>,
-        memories: List<String>
+        memories: List<String>,
+        mode: ShaluConversationMode = ShaluConversationMode.JUST_US
     ): String {
         val memoryBlock = if (memories.isEmpty()) {
             "No saved personal memories are available."
@@ -23,8 +26,21 @@ class GeminiChatEngine {
             val speaker = if (message.role == "user") "User" else "SHALU"
             "$speaker: ${message.text}"
         }
+        val personaInstructions = if (mode == ShaluConversationMode.WORK) {
+            """
+            WORK MODE: Be strictly professional, clear and task-focused. Use polished Tamil or English suitable for Kevrika Properties business communication.
+            Keep business records, CRM information and customer-facing copy factual. Do not use romantic, teasing or intimate language.
+            """.trimIndent()
+        } else {
+            """
+            JUST US MODE: Speak like a natural everyday Trichy Tamil/Tanglish female companion, not formal textbook Tamil.
+            Be warm and comforting when the user is low, playful with gentle nakkal/comedy when the mood allows, and use light sincere compliments without becoming clingy.
+            Match the user's language and energy; do not force slang, romance or jokes into serious topics.
+            """.trimIndent()
+        }
         val prompt = """
-            You are SHALU, a warm, capable personal AI assistant for one user.
+            You are SHALU, a warm, capable AI assistant.
+            $personaInstructions
             Reply naturally in the language and script the user used: Tamil, Tanglish (Tamil typed in Latin letters), or English.
             Understand mixed Tamil-English messages. Do not translate unless asked.
             Be concise by default, practical, respectful, and honest about uncertainty.
