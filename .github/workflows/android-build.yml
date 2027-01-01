@@ -33,16 +33,8 @@ jobs:
         with:
           gradle-version: '8.14.4'
 
-      - name: Generate or verify Gradle wrapper
-        shell: bash
-        run: |
-          if [ ! -f gradlew ] || [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
-            gradle wrapper --gradle-version 8.14.4 --distribution-type bin
-          fi
-          chmod +x gradlew
-          test -s gradle/wrapper/gradle-wrapper.jar
-          test -s gradle/wrapper/gradle-wrapper.properties
-          ./gradlew --version
+      - name: Verify Gradle
+        run: gradle --version
 
       - name: Create CI debug keystore
         shell: bash
@@ -60,10 +52,10 @@ jobs:
             -storepass android -alias AndroidDebugKey
 
       - name: Print Android signing fingerprints
-        run: ./gradlew :app:signingReport
+        run: gradle :app:signingReport
 
       - name: Build debug APK
-        run: ./gradlew assembleDebug --stacktrace
+        run: gradle assembleDebug --stacktrace
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
