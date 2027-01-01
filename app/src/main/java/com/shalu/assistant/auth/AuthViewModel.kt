@@ -17,6 +17,7 @@ import kotlinx.coroutines.tasks.await
 
 data class AuthUiState(
     val email: String = "",
+    val password: String = "",
     val phone: String = "",
     val verificationId: String? = null,
     val emailLinkSent: Boolean = false,
@@ -41,6 +42,25 @@ class AuthViewModel(
     val state: StateFlow<AuthUiState> = _state.asStateFlow()
 
     fun updateEmail(value: String) { _state.value = _state.value.copy(email = value) }
+    fun updatePassword(value: String) { _state.value = _state.value.copy(password = value) }
+
+    fun signInWithEmailPassword() {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(loading = true, message = "")
+            runCatching { repository.signInWithEmailPassword(_state.value.email, _state.value.password) }
+                .onSuccess { user -> _state.value = _state.value.copy(loading = false,
+                    email = user.email.orEmpty(), emailVerified = true,
+                    message = "Email/password sign-in successful. Now verify your mobile number.") }
+                .onFailure { e -> _state.value = _state.value.copy(loading = false,
+                    message = firebaseError(e)) }
+        }
+    }
+
+    private fun firebaseError(e: Throwable): String {
+        val authError = e as? com.google.firebase.auth.FirebaseAuthException
+        return if (authError != null) "${authError.errorCode}: ${authError.localizedMessage ?: "Firebase Auth failed"}"
+        else (e.localizedMessage ?: "Authentication failed.")
+    }
     fun updatePhone(value: String) { _state.value = _state.value.copy(phone = value) }
 
     fun sendEmailLink(hostingDomain: String, packageName: String) {
@@ -50,7 +70,7 @@ class AuthViewModel(
                 .onSuccess { _state.value = _state.value.copy(loading = false, emailLinkSent = true,
                     message = "Email sign-in link sent. Open your email and tap the SHALU link.") }
                 .onFailure { _state.value = _state.value.copy(loading = false,
-                    message = it.localizedMessage ?: "Could not send email link.") }
+                    message = firebaseError(it)) }
         }
     }
 
@@ -66,7 +86,7 @@ class AuthViewModel(
                 .onSuccess { _state.value = _state.value.copy(loading = false, email = it.email.orEmpty(),
                     emailVerified = it.isEmailVerified, message = "Email verified. Now verify your mobile number.") }
                 .onFailure { _state.value = _state.value.copy(loading = false,
-                    message = it.localizedMessage ?: "Email verification failed.") }
+                    message = firebaseError(it)) }
         }
     }
 
