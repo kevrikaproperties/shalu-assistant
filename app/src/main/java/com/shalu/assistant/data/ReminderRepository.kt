@@ -39,7 +39,7 @@ class ReminderRepository(context: Context) {
         reminderCollection.get().await().documents.forEach { doc ->
             val id = doc.id.toLongOrNull() ?: return@forEach
             val title = doc.getString("title") ?: return@forEach
-            reminders.mergeRemote(
+            val remote = ReminderEntity(
                 id = id,
                 title = title,
                 dueAtMillis = doc.getLong("dueAtMillis") ?: 0L,
@@ -47,6 +47,10 @@ class ReminderRepository(context: Context) {
                 completed = doc.getBoolean("completed") ?: false,
                 updatedAtMillis = doc.getLong("updatedAtMillis") ?: 0L
             )
+            val local = reminders.findById(id)
+            if (local == null || remote.updatedAtMillis > local.updatedAtMillis) {
+                reminders.insert(remote)
+            }
         }
         reminders.changedSince(0L).forEach { item ->
             reminderCollection.document(item.id.toString()).set(
@@ -64,12 +68,16 @@ class ReminderRepository(context: Context) {
         moodCollection.get().await().documents.forEach { doc ->
             val id = doc.id.toLongOrNull() ?: return@forEach
             val mood = doc.getString("mood") ?: return@forEach
-            moods.mergeRemote(
+            val remote = MoodEntryEntity(
                 id = id,
                 mood = mood,
                 response = doc.getString("response").orEmpty(),
                 createdAtMillis = doc.getLong("createdAtMillis") ?: 0L
             )
+            val local = moods.findById(id)
+            if (local == null || remote.createdAtMillis > local.createdAtMillis) {
+                moods.insert(remote)
+            }
         }
         moods.getAll().forEach { entry ->
             moodCollection.document(entry.id.toString()).set(
