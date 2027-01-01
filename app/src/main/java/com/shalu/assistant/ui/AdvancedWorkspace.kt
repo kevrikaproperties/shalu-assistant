@@ -33,8 +33,34 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.net.URLEncoder
 @Composable fun ShaluWorkspaceTabs(personalContent: @Composable () -> Unit){
- var tab by remember{mutableIntStateOf(0)}
- Column(Modifier.fillMaxSize()){TabRow(selectedTabIndex=tab){Tab(selected = tab==0, onClick = { tab=0 }, text = { Text("Personal Home") });Tab(selected = tab==1, onClick = { tab=1 }, text = { Text("Kevrika Properties") })};if(tab==0)personalContent()else KevrikaCrmWorkspace()}
+ var mode by remember{mutableIntStateOf(0)}
+ var destination by remember{mutableIntStateOf(0)}
+ Column(Modifier.fillMaxSize()){
+  if(destination==0 || destination==1){
+   TabRow(selectedTabIndex=mode){
+    Tab(selected=mode==0,onClick={mode=0},text={Text("Personal Home")})
+    Tab(selected=mode==1,onClick={mode=1},text={Text("Kevrika CRM")})
+   }
+   if(mode==0)personalContent() else KevrikaCrmWorkspace()
+  } else if(destination==2) {
+   Column(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
+    Text("Tasks & Swipes",style=MaterialTheme.typography.headlineSmall)
+    Text("Swipe through your day",style=MaterialTheme.typography.titleMedium)
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(12.dp)){
+     listOf("💗 Mood check-in","💌 Memories","⏰ Reminders","✨ Daily intentions").forEach { label ->
+      Card(Modifier.width(220.dp).height(150.dp)){Box(Modifier.fillMaxSize().padding(16.dp),contentAlignment=Alignment.Center){Text(label,style=MaterialTheme.typography.titleLarge)}}
+     }
+    }
+    Text("Your existing mood, memory and reminder tools remain available in Personal Home.")
+   }
+  } else if(destination==3) KevrikaCrmWorkspace()
+  else MasterControlDashboard()
+  NavigationBar {
+   listOf("🏠 Home","💬 Chat","💗 Tasks","🏡 CRM","⚙️ Controls").forEachIndexed { index,label ->
+    NavigationBarItem(selected=destination==index,onClick={destination=index},icon={Text(label.substringBefore(" "))},label={Text(label.substringAfter(" "))})
+   }
+  }
+ }
 }
 @Composable fun MasterControlDashboard(){
  val c=LocalContext.current
