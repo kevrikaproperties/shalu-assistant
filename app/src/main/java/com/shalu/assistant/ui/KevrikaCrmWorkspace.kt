@@ -63,6 +63,35 @@ fun KevrikaCrmWorkspace() {
     var photos by remember { mutableStateOf(prefs.getString("photos_${selectedSite.id}","").orEmpty().split("|").filter{it.isNotBlank()}) }
     var status by remember { mutableStateOf("Local cache ready • Cloud sync when signed in") }
     var records by remember { mutableStateOf(prefs.getStringSet("customers", emptySet())?.toList().orEmpty()) }
+    var selectedForShare by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var shareName by remember { mutableStateOf(true) }
+    var sharePhone by remember { mutableStateOf(true) }
+    var shareStage by remember { mutableStateOf(true) }
+    var shareSitePlot by remember { mutableStateOf(true) }
+    var shareNotes by remember { mutableStateOf(false) }
+    var shareAllDetails by remember { mutableStateOf(false) }
+    fun shareCustomers(entries: List<List<String>>) {
+        val fields = buildList {
+            if (shareName) add("Name")
+            if (sharePhone) add("Phone")
+            if (shareStage) add("Stage")
+            if (shareSitePlot) add("Site / Plot")
+            if (shareNotes) add("Notes")
+        }
+        val message = entries.joinToString("\\n\\n") { f ->
+            buildList {
+                if (shareName && f.size > 0) add("Name: ${f[0]}")
+                if (sharePhone && f.size > 1) add("Phone: ${f[1]}")
+                if (shareSitePlot && f.size > 3) add("Site / Plot: ${f[2]} / ${f[3]}")
+                if (shareStage && f.size > 4) add("Stage: ${f[4]}")
+                if (shareNotes && f.size > 5) add("Notes: ${f[5]}")
+            }.joinToString("\\n")
+        }
+        if (message.isNotBlank()) {
+            val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "KEVRIKA PROPERTIES • Customer details\\n\\n$message") }
+            context.startActivity(Intent.createChooser(send, "Share customer details"))
+        }
+    }
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
             uris.forEach { uri -> runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
@@ -161,9 +190,44 @@ fun KevrikaCrmWorkspace() {
                 val stageName=stages[stage]
                 Button(enabled=customer.isNotBlank()&&phone.isNotBlank(),onClick={saveRecord(stageName)}){Text("Save in $stageName")}
                 if(stage>=2) OutlinedButton(onClick={photoPicker.launch(arrayOf("image/*","application/pdf"))}){Text(if(stage==2)"Attach booking receipt" else "Attach sale deed / document")}
-                records.mapNotNull { r -> r.split("|").takeIf { it.size>=7 && it[4]==stageName } }.takeLast(15).forEach { f ->
-                    Text("${f[0]} • ${f[1]} • ${f[2]} / Plot ${f[3]}",style=MaterialTheme.typography.bodyMedium)
+                val stageRecords = records.mapNotNull { r -> r.split("|").takeIf { it.size>=7 && it[4]==stageName } }.takeLast(30)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = {
+                        shareName = true; sharePhone = true; shareStage = false; shareSitePlot = false; shareNotes = false
+                        shareCustomers(stageRecords)
+                    }, enabled = stageRecords.isNotEmpty()) { Text("Name & Phone Only") }
+                    OutlinedButton(onClick = {
+                        shareName = true; sharePhone = true; shareStage = true; shareSitePlot = true; shareNotes = true
+                        shareCustomers(stageRecords)
+                    }, enabled = stageRecords.isNotEmpty()) { Text("Full Details") }
                 }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = selectedForShare.containsAll(stageRecords.map { it.joinToString("|") }), onCheckedChange = { checked ->
+                        selectedForShare = if (checked) selectedForShare + stageRecords.map { it.joinToString("|") } else selectedForShare - stageRecords.map { it.joinToString("|") }.toSet()
+                    })
+                    Text("Select all in $stageName")
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { shareCustomers(stageRecords.filter { selectedForShare.contains(it.joinToString("|")) }) },
+                        enabled = stageRecords.any { selectedForShare.contains(it.joinToString("|")) }) { Text("Share selected") }
+                }
+                stageRecords.forEach { f ->
+                    val key = f.joinToString("|")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = selectedForShare.contains(key), onCheckedChange = { checked ->
+                            selectedForShare = if (checked) selectedForShare + key else selectedForShare - key
+                        })
+                        Column(Modifier.weight(1f)) {
+                            Text("${f[0]} • ${f[1]}", style=MaterialTheme.typography.bodyMedium)
+                            Text("${f[2]} / Plot ${f[3]} • ${f[4]}", style=MaterialTheme.typography.bodySmall)
+                        }
+                        TextButton(onClick = { shareCustomers(listOf(f)) }) { Text("Share") }
+                    }
+                }
+                Text("Field selection for custom share", style=MaterialTheme.typography.titleSmall)
+                Row(verticalAlignment=Alignment.CenterVertically) { Checkbox(shareName,{shareName=it}); Text("Name"); Checkbox(sharePhone,{sharePhone=it}); Text("Phone") }
+                Row(verticalAlignment=Alignment.CenterVertically) { Checkbox(shareStage,{shareStage=it}); Text("Stage"); Checkbox(shareSitePlot,{shareSitePlot=it}); Text("Site & plot") }
+                Row(verticalAlignment=Alignment.CenterVertically) { Checkbox(shareNotes,{shareNotes=it}); Text("Follow-up notes") }
+                OutlinedButton(enabled=stageRecords.isNotEmpty(), onClick={shareCustomers(stageRecords.filter { selectedForShare.contains(it.joinToString("|")) }.ifEmpty { stageRecords.take(1) })}) { Text("Share chosen fields") }
             }
         }
         Text(status,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.secondary)
