@@ -24,9 +24,21 @@ service cloud.firestore {
       }
       match /leads/{id} {
         allow read, create, update, delete: if signedInAs(uid);
+        match /documents/{documentId} {
+          allow read, create, update, delete: if signedInAs(uid);
+        }
+      }
+      match /expenses/{expenseId} {
+        allow read, create, update, delete: if signedInAs(uid);
+      }
+      match /private_personal_chat/{messageId} {
+        allow read, create, update, delete: if signedInAs(uid);
       }
       match /sites/{siteId} {
         allow read, create, update, delete: if signedInAs(uid);
+        match /photos/{photoId} {
+          allow read, create, update, delete: if signedInAs(uid);
+        }
         match /plots/{plotId} {
           allow read, create, update, delete: if signedInAs(uid);
         }
