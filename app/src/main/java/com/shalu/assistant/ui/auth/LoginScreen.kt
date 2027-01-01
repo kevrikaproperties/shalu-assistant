@@ -48,14 +48,13 @@ fun LoginScreen(
         ) { Text("Send email sign-in link") }
 
         Text("Developer fallback — existing verified Email/Password test account")
-        var password by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
         OutlinedTextField(
-            value = password, onValueChange = { password = it },
+            value = state.password, onValueChange = viewModel::updatePassword,
             label = { Text("Test account password") }, singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
         Button(
-            onClick = { viewModel.updatePassword(password); viewModel.signInWithEmailPassword() },
+            onClick = { viewModel.signInWithEmailPassword() },
             enabled = !state.loading, modifier = Modifier.fillMaxWidth()
         ) { Text("Sign in with Email/Password (Dev)") }
 
