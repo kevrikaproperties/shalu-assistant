@@ -12,6 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.shalu.assistant.R
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -77,7 +81,14 @@ fun ChatPanel(userId: String) {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        Text("Talk naturally with SHALU. Ask questions or give a task.", style = MaterialTheme.typography.bodyMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Image(painter = painterResource(R.drawable.ic_shalu_launcher), contentDescription = "SHALU avatar", modifier = Modifier.size(48.dp))
+            Column {
+                Text("SHALU", style = MaterialTheme.typography.titleLarge)
+                Text("Talk naturally • Tamil • Tanglish • English", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+            }
+        }
+        Text("Ask a question or give a task. I’m listening.", style = MaterialTheme.typography.bodyMedium)
         LazyColumn(
             modifier = Modifier.fillMaxWidth().height(260.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
