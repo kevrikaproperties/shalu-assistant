@@ -5,6 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.shalu.assistant.R
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -36,7 +40,9 @@ fun LoginScreen(
     }
 
     Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("Welcome to SHALU ❤️", style = MaterialTheme.typography.headlineMedium)
+        Image(painter = painterResource(R.drawable.ic_shalu_launcher), contentDescription = "SHALU logo", modifier = Modifier.size(88.dp))
+        Text("SHALU", style = MaterialTheme.typography.headlineMedium)
+        Text("Your personal assistant • உங்களுக்கான துணை", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.secondary)
         Text("Email verification uses a secure sign-in link, not an email OTP.")
         OutlinedTextField(
             value = state.email, onValueChange = viewModel::updateEmail,
