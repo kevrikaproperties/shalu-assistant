@@ -146,7 +146,10 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
                         runCatching { repo.syncToCloud() }
                     }
                 }, onDelete = {
-                    scope.launch { repo.delete(reminder.id); ReminderScheduler.cancel(context, reminder.id) }
+                    scope.launch {
+                        ReminderScheduler.cancel(context, reminder.id)
+                        runCatching { repo.delete(reminder.id) }
+                    }
                 })
             }
             item {
