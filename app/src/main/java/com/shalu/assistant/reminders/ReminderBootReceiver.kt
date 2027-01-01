@@ -18,7 +18,7 @@ class ReminderBootReceiver : BroadcastReceiver() {
                 val dao = ShaluDatabase.get(appContext).reminderDao()
                 dao.upcoming(System.currentTimeMillis()).forEach { reminder ->
                     ReminderScheduler.schedule(
-                        appContext, reminder.id, reminder.title, reminder.dueAtMillis
+                        appContext, reminder.id, reminder.title, reminder.dueAtMillis, reminder.dailyRepeat
                     )
                 }
             } finally {
