@@ -14,6 +14,9 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
+import com.shalu.assistant.modules.CrmAttachmentStore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -92,11 +95,42 @@ fun KevrikaCrmWorkspace() {
             context.startActivity(Intent.createChooser(send, "Share customer details"))
         }
     }
+    var uploadedDocuments by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
+            val siteId = selectedSite.id
             uris.forEach { uri -> runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
             photos = (photos + uris.map(Uri::toString)).distinct()
-            prefs.edit().putString("photos_${selectedSite.id}", photos.joinToString("|")).apply()
+            prefs.edit().putString("photos_$siteId", photos.joinToString("|")).apply()
+            scope.launch {
+                if (uid.isNullOrBlank()) { status = "Photos saved locally • sign in to upload"; return@launch }
+                uris.forEach { uri ->
+                    runCatching { CrmAttachmentStore.upload(context, uid, uri, siteId) }
+                        .onSuccess { uploaded ->
+                            photos = photos.map { if (it == uri.toString()) uploaded.downloadUrl else it }
+                            prefs.edit().putString("photos_$siteId", photos.joinToString("|")).apply()
+                            status = "Uploaded ${uploaded.name}"
+                        }
+                        .onFailure { status = "Photo kept locally • upload failed: ${it.localizedMessage ?: "Try again"}" }
+                }
+            }
+        }
+    }
+    val documentPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) {
+            uris.forEach { uri -> runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
+            val leadId = "crm_${phone.hashCode()}"
+            scope.launch {
+                if (uid.isNullOrBlank()) { status = "Sign in before uploading booking/registration documents"; return@launch }
+                uris.forEach { uri ->
+                    runCatching { CrmAttachmentStore.upload(context, uid, uri, selectedSite.id, leadId) }
+                        .onSuccess { uploaded ->
+                            uploadedDocuments = uploadedDocuments + (uploaded.name to uploaded.downloadUrl)
+                            status = "Uploaded document: ${uploaded.name}"
+                        }
+                        .onFailure { status = "Document upload failed: ${it.localizedMessage ?: "Try again"}" }
+                }
+            }
         }
     }
     fun saveRecord(stageName:String) {
@@ -163,7 +197,12 @@ fun KevrikaCrmWorkspace() {
                 Text("Site photos & GPS",style=MaterialTheme.typography.titleMedium)
                 OutlinedButton(onClick={photoPicker.launch(arrayOf("image/*"))}){Text("＋ Add entrance / roads / layout photos")}
                 Text("Selected photos: ${photos.size}")
-                photos.forEachIndexed { i, uri -> Text("Photo ${i+1}: ${Uri.parse(uri).lastPathSegment ?: "Image"}") }
+                photos.forEachIndexed { i, uri ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Photo ${i+1}: ${Uri.parse(uri).lastPathSegment ?: "Site image"}")
+                        AsyncImage(model = Uri.parse(uri), contentDescription = "Site photo ${i+1}", modifier = Modifier.fillMaxWidth().height(110.dp), contentScale = ContentScale.Crop)
+                    }
+                }
                 OutlinedTextField(latitude,{latitude=it},label={Text("Latitude")},modifier=Modifier.fillMaxWidth())
                 OutlinedTextField(longitude,{longitude=it},label={Text("Longitude")},modifier=Modifier.fillMaxWidth())
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -189,7 +228,10 @@ fun KevrikaCrmWorkspace() {
                 OutlinedTextField(note,{note=it},label={Text(if(stage==2) "Booking amount / receipt note" else if(stage==3) "Registration / sale deed note" else "Follow-up note")},modifier=Modifier.fillMaxWidth())
                 val stageName=stages[stage]
                 Button(enabled=customer.isNotBlank()&&phone.isNotBlank(),onClick={saveRecord(stageName)}){Text("Save in $stageName")}
-                if(stage>=2) OutlinedButton(onClick={photoPicker.launch(arrayOf("image/*","application/pdf"))}){Text(if(stage==2)"Attach booking receipt" else "Attach sale deed / document")}
+                if(stage>=2) OutlinedButton(onClick={documentPicker.launch(arrayOf("application/pdf","image/*","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))}){Text(if(stage==2)"Attach booking receipt" else "Attach sale deed / document")}
+                uploadedDocuments.forEach { (name, url) ->
+                    TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }) { Text("Open: $name") }
+                }
                 val stageRecords = records.mapNotNull { r -> r.split("|").takeIf { it.size>=7 && it[4]==stageName } }.takeLast(30)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = {
