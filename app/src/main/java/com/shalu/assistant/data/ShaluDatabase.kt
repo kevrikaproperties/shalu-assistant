@@ -8,13 +8,15 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [ReminderEntity::class, MoodEntryEntity::class],
-    version = 3,
+    entities = [ReminderEntity::class, MoodEntryEntity::class, ChatMessageEntity::class, MemoryEntity::class],
+    version = 4,
     exportSchema = false
 )
 abstract class ShaluDatabase : RoomDatabase() {
     abstract fun reminderDao(): ReminderDao
     abstract fun moodDao(): MoodDao
+    abstract fun chatMessageDao(): ChatMessageDao
+    abstract fun memoryDao(): MemoryDao
 
     companion object {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -33,11 +35,25 @@ abstract class ShaluDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS chat_messages (" +
+                        "id TEXT NOT NULL PRIMARY KEY, role TEXT NOT NULL, text TEXT NOT NULL, createdAtMillis INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS memories (" +
+                        "id TEXT NOT NULL PRIMARY KEY, content TEXT NOT NULL, " +
+                        "createdAtMillis INTEGER NOT NULL, updatedAtMillis INTEGER NOT NULL)"
+                )
+            }
+        }
+
         @Volatile private var INSTANCE: ShaluDatabase? = null
         fun get(context: Context): ShaluDatabase = INSTANCE ?: synchronized(this) {
             INSTANCE ?: Room.databaseBuilder(
                 context.applicationContext, ShaluDatabase::class.java, "shalu_personal.db"
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { INSTANCE = it }
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().also { INSTANCE = it }
         }
     }
 }
