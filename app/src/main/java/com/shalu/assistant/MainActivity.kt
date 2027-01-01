@@ -31,6 +31,9 @@ import com.shalu.assistant.ui.auth.LoginScreen
 import com.shalu.assistant.ui.auth.OtpScreen
 import com.shalu.assistant.ui.ChatPanel
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.Firebase
+import com.google.firebase.appcheck.appCheck
+import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
@@ -42,6 +45,11 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (BuildConfig.DEBUG) {
+            Firebase.appCheck.installAppCheckProviderFactory(
+                DebugAppCheckProviderFactory.getInstance()
+            )
+        }
         emailLink = intent?.data?.toString()
         voice = TamilEnglishVoiceController(this)
         setContent {
