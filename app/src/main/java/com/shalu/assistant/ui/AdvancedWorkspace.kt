@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.shalu.assistant.modules.BluetoothAudioRouter
+import com.shalu.assistant.services.ShaluAccessibilityService
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -148,6 +149,15 @@ import java.net.URLEncoder
     else BiometricGate.authenticate(a){ok->if(ok){denialCount=0;msg="Device authentication succeeded."}else{denialCount++;msg=when(denialCount){1->"Access denied. Nice try 😄 Shalu is still locked.";2->"Second attempt? The security aunty has noticed. 🔐";3->"Three strikes! Even the plot documents need more proof. 😂";else->"Access remains denied. Please authenticate with your device lock."}}}
    }
   }){Text("Verify device biometric / screen lock")}
+  OutlinedButton(onClick = {
+   runCatching { c.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+    .onFailure { msg = "Could not open Accessibility Settings." }
+  }) { Text("Enable optional lock-screen service") }
+  OutlinedButton(onClick = {
+   msg = if (ShaluAccessibilityService.lockScreen()) "Android lock-screen action requested."
+    else "Enable SHALU in Android Accessibility Settings first (Android 9+)."
+  }) { Text("Lock device screen now") }
+  Text("The accessibility service is optional and user-enabled. It can request Android's lock-screen action only; waking/unlocking still requires your device PIN, pattern or biometric.", style = MaterialTheme.typography.bodySmall)
   Text(msg,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.secondary)
   Text("Voice-print is not secure authentication: recordings can be replayed or spoofed. Android PIN/biometric checks cannot be bypassed. Incoming-call announcements depend on the Call Screening role. Android restricts background microphone starts, call-log access, missed/rejected-call detection and custom ringtone interception. Notification Access must be enabled in Android Settings.",style=MaterialTheme.typography.bodySmall)
  }
