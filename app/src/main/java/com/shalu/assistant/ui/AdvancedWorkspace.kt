@@ -15,6 +15,12 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import com.shalu.assistant.modules.BluetoothAudioRouter
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -47,9 +53,19 @@ import java.net.URLEncoder
    Column(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
     Text("Tasks & Swipes",style=MaterialTheme.typography.headlineSmall)
     Text("Swipe through your day",style=MaterialTheme.typography.titleMedium)
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(12.dp)){
-     listOf("💗 Mood check-in","💌 Memories","⏰ Reminders","✨ Daily intentions").forEach { label ->
-      Card(Modifier.width(220.dp).height(150.dp)){Box(Modifier.fillMaxSize().padding(16.dp),contentAlignment=Alignment.Center){Text(label,style=MaterialTheme.typography.titleLarge)}}
+    val cards = listOf("💗 Mood check-in","💌 Memories","⏰ Reminders","✨ Daily intentions")
+    val pagerState = rememberPagerState(pageCount = { cards.size })
+    HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth().weight(1f), pageSpacing = 14.dp) { page ->
+     Card(Modifier.fillMaxWidth().padding(vertical = 12.dp).height(190.dp)) {
+      Box(Modifier.fillMaxSize().padding(20.dp), contentAlignment = Alignment.Center) {
+       Text(cards[page], style = MaterialTheme.typography.headlineSmall)
+      }
+     }
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+     cards.indices.forEach { index ->
+      Text(if (pagerState.currentPage == index) "♥" else "♡", modifier = Modifier.padding(horizontal = 5.dp),
+       color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge)
      }
     }
     Text("Your existing mood, memory and reminder tools remain available in Personal Home.")
@@ -74,12 +90,43 @@ import java.net.URLEncoder
  var blocked by remember{mutableStateOf(ShaluModulePrefs.blockedPackages(c).joinToString(","))}
  var callAlert by remember{mutableStateOf(ShaluModulePrefs.string(c,"call_alert_template","Incoming call from {caller}. You can answer or reject using your phone controls."))}
  var msg by remember{mutableStateOf("Android controls device authentication and background permissions.")}
+ var bluetoothStatus by remember { mutableStateOf("Checking Bluetooth route…") }
+ var headsetCommand by remember { mutableStateOf("No headset media-button event yet.") }
+ val bluetoothRouter = remember(c) {
+  BluetoothAudioRouter(c, onHeadsetPlay = { headsetCommand = "Headset play button received." },
+   onHeadsetPause = { headsetCommand = "Headset pause button received." })
+ }
+ val bluetoothPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+  bluetoothStatus = if (granted) bluetoothRouter.refresh() else "Bluetooth permission denied; routing unavailable."
+ }
+ DisposableEffect(bluetoothRouter) { onDispose { bluetoothRouter.release() } }
+ val bluetoothPermissionGranted = android.os.Build.VERSION.SDK_INT < 31 ||
+  ContextCompat.checkSelfPermission(c, android.Manifest.permission.BLUETOOTH_CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED
+ LaunchedEffect(bluetoothPermissionGranted) {
+  if (bluetoothPermissionGranted) bluetoothStatus = runCatching { bluetoothRouter.refresh() }.getOrElse { "Bluetooth status unavailable: ${it.localizedMessage}" }
+ }
  var denialCount by remember{mutableIntStateOf(0)}
  val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
   if (granted) { ShaluModulePrefs.setEnabled(c, "wake_word", true); val i=Intent(c,ShaluWakeWordService::class.java); if(android.os.Build.VERSION.SDK_INT>=26)c.startForegroundService(i) else c.startService(i); wake=true }
   else { wake=false; ShaluModulePrefs.setEnabled(c, "wake_word", false); msg="Microphone permission denied; wake-word remains off." }
  }
  fun set(k:String,v:Boolean)=ShaluModulePrefs.setEnabled(c,k,v)
+ AdvancedSection("Bluetooth audio & microphone routing") {
+  Text(bluetoothStatus)
+  Text(headsetCommand, style = MaterialTheme.typography.bodySmall)
+  Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+   OutlinedButton(onClick = {
+    if (!bluetoothPermissionGranted && android.os.Build.VERSION.SDK_INT >= 31) bluetoothPermission.launch(android.Manifest.permission.BLUETOOTH_CONNECT)
+    else bluetoothStatus = runCatching { bluetoothRouter.refresh() }.getOrElse { "Bluetooth status unavailable: ${it.localizedMessage}" }
+   }) { Text("Detect device") }
+   Button(enabled = bluetoothPermissionGranted, onClick = {
+    bluetoothStatus = if (bluetoothRouter.connectForCommunication()) bluetoothRouter.refresh() + " • communication route requested"
+     else "No compatible Bluetooth communication device is available."
+   }) { Text("Route call / mic") }
+   OutlinedButton(onClick = { bluetoothRouter.restoreDefaultRoute(); bluetoothStatus = "Default audio route restored." }) { Text("Reset") }
+  }
+  Text("Android chooses supported Bluetooth profiles. A2DP is for media output; SCO / BLE headset routes depend on device and OS support. SHALU cannot force a profile the phone does not expose.", style = MaterialTheme.typography.bodySmall)
+ }
  AdvancedSection("Master Control • All modules"){
   ModuleSwitch("Call management announcements",call){call=it;set("call_management",it)}
   ModuleSwitch("WhatsApp notification privacy filter",wa){wa=it;set("whatsapp_screening",it)}
