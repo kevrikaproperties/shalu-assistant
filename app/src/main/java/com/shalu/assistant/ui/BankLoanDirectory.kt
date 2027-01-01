@@ -26,18 +26,18 @@ import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.pow
 
-private data class LoanLender(val name: String, val website: String, val note: String)
+private data class LoanLender(val name: String, val website: String, val note: String, val category: String)
 
 private val loanLenders = listOf(
-    LoanLender("State Bank of India", "https://sbi.co.in/web/personal-banking/loans/home-loans", "Official home-loan information"),
-    LoanLender("Indian Bank", "https://www.indianbank.in", "Official loan products and branch support"),
-    LoanLender("HDFC Bank", "https://www.hdfcbank.com/personal/borrow/popular-loans/home-loan", "Official home-loan information"),
-    LoanLender("ICICI Bank", "https://www.icicibank.com/personal-banking/loans/home-loan", "Official home-loan information"),
-    LoanLender("Axis Bank", "https://www.axisbank.com/retail/loans/home-loan", "Official home-loan information"),
-    LoanLender("Canara Bank", "https://canarabank.com", "Official loan products and branch support"),
-    LoanLender("Bank of Baroda", "https://www.bankofbaroda.in/personal-banking/loans/home-loan", "Official home-loan information"),
-    LoanLender("Union Bank of India", "https://www.unionbankofindia.co.in", "Official loan products and branch support"),
-    LoanLender("LIC Housing Finance", "https://www.lichousing.com", "Official housing-finance information")
+    LoanLender("State Bank of India", "https://sbi.co.in/web/personal-banking/loans/home-loans", "Official home-loan information", "Public"),
+    LoanLender("Indian Bank", "https://www.indianbank.in", "Official loan products and branch support", "Public"),
+    LoanLender("HDFC Bank", "https://www.hdfcbank.com/personal/borrow/popular-loans/home-loan", "Official home-loan information", "Private"),
+    LoanLender("ICICI Bank", "https://www.icicibank.com/personal-banking/loans/home-loan", "Official home-loan information", "Private"),
+    LoanLender("Axis Bank", "https://www.axisbank.com/retail/loans/home-loan", "Official home-loan information", "Private"),
+    LoanLender("Canara Bank", "https://canarabank.com", "Official loan products and branch support", "Public"),
+    LoanLender("Bank of Baroda", "https://www.bankofbaroda.in/personal-banking/loans/home-loan", "Official home-loan information", "Public"),
+    LoanLender("Union Bank of India", "https://www.unionbankofindia.co.in", "Official loan products and branch support", "Public"),
+    LoanLender("LIC Housing Finance", "https://www.lichousing.com", "Official housing-finance information", "Housing")
 )
 
 private fun inr(value: Double): String =
@@ -51,6 +51,7 @@ fun BankLoanDirectory() {
     var existingEmis by remember { mutableStateOf("") }
     var annualRate by remember { mutableStateOf("9.0") }
     var tenureYears by remember { mutableStateOf("20") }
+    var lenderFilter by remember { mutableStateOf("All") }
 
     val price = plotPrice.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
     val income = monthlyIncome.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
@@ -68,7 +69,18 @@ fun BankLoanDirectory() {
         Text("Bank Loan Directory & Eligibility", style = MaterialTheme.typography.titleLarge)
         Text("Compare official lender information and estimate affordability for a plot purchase.",
             style = MaterialTheme.typography.bodySmall)
-        loanLenders.forEach { lender ->
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("All", "Public", "Private", "Housing").forEach { filter ->
+                androidx.compose.material3.FilterChip(
+                    selected = lenderFilter == filter,
+                    onClick = { lenderFilter = filter },
+                    label = { Text(filter) }
+                )
+            }
+        }
+        Text("Current rates, maximum LTV and fees are not hard-coded; confirm the latest quote on each lender's official page.",
+            style = MaterialTheme.typography.bodySmall)
+        loanLenders.filter { lenderFilter == "All" || it.category == lenderFilter }.forEach { lender ->
             Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(12.dp),
@@ -84,6 +96,20 @@ fun BankLoanDirectory() {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(lender.website)))
                     }) { Text("Official site") }
                 }
+            }
+        }
+
+        Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Common document checklist", style = MaterialTheme.typography.titleMedium)
+                listOf(
+                    "PAN and identity/address proof",
+                    "Income proof: salary slips or ITR / business income records",
+                    "Recent bank statements and existing loan details",
+                    "Plot sale agreement / allotment and payment receipts",
+                    "DTCP / layout approval and title documents",
+                    "Encumbrance certificate and property tax records, where applicable"
+                ).forEach { Text("☐ $it", style = MaterialTheme.typography.bodySmall) }
             }
         }
 
