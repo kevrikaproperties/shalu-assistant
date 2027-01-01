@@ -14,7 +14,7 @@ jobs:
       RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
       RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
       RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
-      RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/shalu-release.jks
+      RELEASE_KEYSTORE_PATH: /tmp/shalu-release.jks
     steps:
       - name: Checkout
         uses: actions/checkout@v4
