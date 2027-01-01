@@ -29,9 +29,12 @@ class AuthViewModel(
     private val repository: AuthRepository,
     private val users: UserRepository = UserRepository()
 ) : ViewModel() {
+    private val existingUser = repository.currentUser
     private val _state = MutableStateFlow(AuthUiState(
-        email = repository.savedEmail.orEmpty(),
-        authenticated = repository.currentUser?.phoneNumber != null
+        email = existingUser?.email ?: repository.savedEmail.orEmpty(),
+        phone = existingUser?.phoneNumber.orEmpty(),
+        emailVerified = existingUser?.isEmailVerified == true,
+        authenticated = existingUser?.phoneNumber != null
     ))
     val state: StateFlow<AuthUiState> = _state.asStateFlow()
 
