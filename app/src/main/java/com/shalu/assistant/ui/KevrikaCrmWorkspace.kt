@@ -84,17 +84,17 @@ fun KevrikaCrmWorkspace() {
             if (shareSitePlot) add("Site / Plot")
             if (shareNotes) add("Notes")
         }
-        val message = entries.joinToString("\\n\\n") { f ->
+        val message = entries.joinToString("\n\n") { f ->
             buildList {
                 if (shareName && f.size > 0) add("Name: ${f[0]}")
                 if (sharePhone && f.size > 1) add("Phone: ${f[1]}")
                 if (shareSitePlot && f.size > 3) add("Site / Plot: ${f[2]} / ${f[3]}")
                 if (shareStage && f.size > 4) add("Stage: ${f[4]}")
                 if (shareNotes && f.size > 5) add("Notes: ${f[5]}")
-            }.joinToString("\\n")
+            }.joinToString("\n")
         }
         if (message.isNotBlank()) {
-            val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "KEVRIKA PROPERTIES • Customer details\\n\\n$message") }
+            val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "KEVRIKA PROPERTIES • Customer details\n\n$message") }
             context.startActivity(Intent.createChooser(send, "Share customer details"))
         }
     }
@@ -204,16 +204,19 @@ fun KevrikaCrmWorkspace() {
                     val title = siteName.ifBlank { selectedSite.name }
                     val locationText = siteLocation.ifBlank { "Location to be confirmed" }
                     val rate = sitePrice.ifBlank { "Contact for rate" }
+                    val numericRate = sitePrice.replace(",", "").toDoubleOrNull()
+                    val numericArea = plotArea.toDoubleOrNull()
+                    val totalPrice = if(numericRate != null && numericArea != null) "₹" + "%.0f".format(numericRate * numericArea) else "Confirm actual plot area and rate"
                     val plotsText = availablePlots.joinToString(", ")
-                    val mapLink = if(latitude.toDoubleOrNull()!=null && longitude.toDoubleOrNull()!=null) "\\nLocation: https://www.google.com/maps?q=$latitude,$longitude" else ""
+                    val mapLink = if(latitude.toDoubleOrNull()!=null && longitude.toDoubleOrNull()!=null) "\nLocation: https://www.google.com/maps?q=$latitude,$longitude" else ""
                     val shareText = buildString {
-                        append("KEVRIKA PROPERTIES • $title\\n")
-                        append("Available plots: $plotsText\\n")
-                        append("Plot No: As selected • Sq.ft: ${plotArea.ifBlank { "Confirm per plot" }} • Facing: ${facing.ifBlank { "Confirm" }}\\n")
-                        append("Rate: ₹$rate / sq.ft\\n")
-                        append("Total price: Calculate by actual plot area and rate\\n")
+                        append("KEVRIKA PROPERTIES • $title\n")
+                        append("Available plots: $plotsText\n")
+                        append("Plot No: $plotNo • Sq.ft: ${plotArea.ifBlank { "Confirm per plot" }} • Facing: ${facing.ifBlank { "Confirm" }}\n")
+                        append("Rate: ₹$rate / sq.ft\n")
+                        append("Total price: $totalPrice\n")
                         append("Location: $locationText")
-                        if(projectNote.isNotBlank()) append("\\nNote: $projectNote")
+                        if(projectNote.isNotBlank()) append("\nNote: $projectNote")
                         append(mapLink)
                     }
                     val localLayout = photos.firstOrNull { runCatching { Uri.parse(it).scheme == "content" }.getOrDefault(false) }
