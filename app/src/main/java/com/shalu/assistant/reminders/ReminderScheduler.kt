@@ -7,11 +7,12 @@ import android.content.Intent
 import android.os.Build
 
 object ReminderScheduler {
-    fun schedule(context: Context, id: Long, title: String, dueAtMillis: Long) {
+    fun schedule(context: Context, id: Long, title: String, dueAtMillis: Long, dailyRepeat: Boolean = false) {
         val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val intent = Intent(context, ReminderReceiver::class.java)
             .putExtra(ReminderReceiver.EXTRA_ID, id)
             .putExtra(ReminderReceiver.EXTRA_TITLE, title)
+            .putExtra(ReminderReceiver.EXTRA_DAILY_REPEAT, dailyRepeat)
         val pending = PendingIntent.getBroadcast(
             context, id.toInt(), intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
