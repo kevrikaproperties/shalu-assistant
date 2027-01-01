@@ -394,7 +394,7 @@ private fun PersonalHomeContent(voice: TamilEnglishVoiceController?, onSignOut: 
             item {
                 MasterControlDashboard()
                 BookingAssistantSection()
-                item { Section("Bank Loan Directory & Eligibility") { BankLoanDirectory() } }
+                Section("Bank Loan Directory & Eligibility") { BankLoanDirectory() }
             }
             item {
                 Section("Android permission & service status") {
