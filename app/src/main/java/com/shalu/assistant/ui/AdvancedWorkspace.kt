@@ -86,6 +86,16 @@ import java.net.URLEncoder
  var status by remember{mutableStateOf("KEVRIKA PROPERTIES • Official workspace")}
  var leads by remember{mutableStateOf(c.getSharedPreferences("kevrika_crm",Context.MODE_PRIVATE).getStringSet("leads",emptySet())?.toList().orEmpty())}
  var dial by remember{mutableStateOf<String?>(null)}
+ LaunchedEffect(uid, leads) {
+  if (!uid.isNullOrBlank() && leads.isNotEmpty()) {
+   runCatching {
+    leads.forEach { record ->
+     val fields=record.split("|")
+     FirebaseFirestore.getInstance().collection("users").document(uid).collection("leads").document("local_${record.hashCode()}").set(mapOf("name" to fields.getOrNull(0).orEmpty(),"phone" to fields.getOrNull(1).orEmpty(),"interest" to fields.getOrNull(2).orEmpty(),"followUp" to fields.getOrNull(3).orEmpty(),"plotNumber" to (fields.getOrNull(4)?.toIntOrNull() ?: 0),"plotStatus" to fields.getOrNull(5).orEmpty(),"createdAtMillis" to System.currentTimeMillis())).await()
+    }
+   }
+  }
+ }
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
   Text("KEVRIKA PROPERTIES",style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
   Text("Official real-estate workspace • 100-plot layout • CRM • follow-up")
@@ -115,7 +125,7 @@ import java.net.URLEncoder
       val reminderRepo=ReminderRepository(c)
       val reminderId=reminderRepo.add("Follow up with $n • $ph",due)
       ReminderScheduler.schedule(c,reminderId,"Follow up with $n",due,false)
-      if(!uid.isNullOrBlank())FirebaseFirestore.getInstance().collection("users").document(uid).collection("leads").document().set(mapOf("name" to n,"phone" to ph,"interest" to interestValue,"followUp" to followValue,"plotNumber" to plotValue,"plotStatus" to stateValue,"createdAtMillis" to System.currentTimeMillis())).await()
+      if(!uid.isNullOrBlank())FirebaseFirestore.getInstance().collection("users").document(uid).collection("leads").document("local_${record.hashCode()}").set(mapOf("name" to n,"phone" to ph,"interest" to interestValue,"followUp" to followValue,"plotNumber" to plotValue,"plotStatus" to stateValue,"createdAtMillis" to System.currentTimeMillis())).await()
      }.onSuccess{status="Lead saved; a follow-up reminder was scheduled. Cloud sync attempted."}.onFailure{status="Lead saved locally; follow-up/cloud sync needs retry: ${it.localizedMessage}"}
     }
     name="";phone=""
