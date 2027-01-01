@@ -31,6 +31,7 @@ class ReminderRepository(context: Context) {
     suspend fun syncToCloud() {
         if (FirebaseApp.getApps(appContext).isEmpty()) return
         val user = FirebaseAuth.getInstance().currentUser ?: return
+        user.getIdToken(true).await()
         val root = FirebaseFirestore.getInstance().collection("users").document(user.uid)
         val reminderCollection = root.collection("reminders")
 
