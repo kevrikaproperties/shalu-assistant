@@ -23,9 +23,9 @@ class ChatRepository(context:Context){
  private val engine=GeminiChatEngine()
  private fun messagesFor(mode:ShaluConversationMode):ChatMessageDao=
   if(mode==ShaluConversationMode.WORK) workMessages else justUsMessages
- fun observeMessages(mode:ShaluConversationMode=ShaluConversationMode.JUST_US):Flow<List<ChatMessageEntity>>=
+ fun observeMessages(mode:ShaluConversationMode=ShaluConversationMode.JUST_US):Flow<List<ChatMessageEntity>> =
   messagesFor(mode).observeAll()
- fun observeMemories():Flow<List<MemoryEntity>>=memories.observeAll()
+ fun observeMemories():Flow<List<MemoryEntity>> =memories.observeAll()
 
  suspend fun restoreMemories(uid:String):String? { return try {
   val user=FirebaseAuth.getInstance().currentUser?:return "Sign in to sync your personal memories."
