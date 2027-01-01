@@ -51,7 +51,7 @@ jobs:
           fi
 
       - name: Build debug APK
-        run: gradle assembleDebug --stacktrace
+        run: gradle assembleDebug lintDebug --stacktrace
 
       - name: Print Android signing fingerprints
         shell: bash
