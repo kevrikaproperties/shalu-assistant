@@ -53,7 +53,7 @@ class MainActivity : AppCompatActivity() {
                     state.phoneCodeSent -> OtpScreen(authVm)
                     else -> LoginScreen(
                         viewModel = authVm,
-                        hostingDomain = "YOUR_PROJECT_ID.firebaseapp.com",
+                        hostingDomain = "shalu-personal.firebaseapp.com",
                         emailLink = emailLink
                     )
                 }
@@ -84,6 +84,7 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
     val moodEntries by repo.observeMoods().collectAsState(initial = emptyList())
     var title by remember { mutableStateOf("") }
     var hoursAhead by remember { mutableStateOf("1") }
+    var dailyRepeat by remember { mutableStateOf(false) }
     var mood by remember { mutableStateOf("") }
     var draftMessage by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Shalu is ready • ஷாலு தயார்") }
@@ -135,15 +136,20 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
                         label = { Text("Remind me in how many hours? (1–720)") },
                         modifier = Modifier.fillMaxWidth()
                     )
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Checkbox(checked = dailyRepeat, onCheckedChange = { dailyRepeat = it })
+                        Text("Repeat every day")
+                    }
                     Button(enabled = title.isNotBlank() && (hoursAhead.toLongOrNull() ?: 0L) in 1L..720L, onClick = {
                         val due = System.currentTimeMillis() + (hoursAhead.toLong() * 3_600_000L)
                         val savedTitle = title.trim()
                         scope.launch {
-                            val id = repo.add(savedTitle, due, mood)
-                            ReminderScheduler.schedule(context, id, savedTitle, due)
+                            val id = repo.add(savedTitle, due, mood, dailyRepeat)
+                            ReminderScheduler.schedule(context, id, savedTitle, due, dailyRepeat)
                             runCatching { repo.syncToCloud() }
                             title = ""
-                            status = "Reminder scheduled on this device."
+                            status = if (dailyRepeat) "Daily reminder scheduled on this device." else "Reminder scheduled on this device."
+                            dailyRepeat = false
                         }
                     }) { Text("Schedule reminder") }
                     if (reminders.isEmpty()) Text("No reminders yet.")
@@ -172,15 +178,7 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
                         Text("Tamil script: " + MessageLanguageHelper.transliterateTanglish(mood))
                     }
                     Button(enabled = mood.isNotBlank(), onClick = {
-                        status = when {
-                            mood.contains("sad", true) || mood.contains("கவலை") ->
-                                "It's okay to slow down. Breathe and reach out to someone you trust."
-                            mood.contains("tired", true) || mood.contains("சோர்வு") ->
-                                "Take a short break, drink water and choose one small task."
-                            mood.contains("happy", true) || mood.contains("சந்தோஷம்") ->
-                                "That's lovely. Make a little time for what made you happy."
-                            else -> MessageLanguageHelper.replyFor(mood)
-                        }
+                        status = MessageLanguageHelper.moodResponse(mood)
                         scope.launch {
                             runCatching {
                                 repo.addMood(mood, status)
@@ -309,6 +307,7 @@ private fun ReminderCard(item: ReminderEntity, onDone: () -> Unit, onDelete: () 
             Text(item.title, style = MaterialTheme.typography.titleMedium)
             Text(DateFormat.getDateTimeInstance().format(Date(item.dueAtMillis)))
             if (item.mood.isNotBlank()) Text("Mood: " + item.mood)
+            if (item.dailyRepeat) Text("Repeats every day", color = MaterialTheme.colorScheme.primary)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!item.completed) Button(onClick = onDone) { Text("Done") }
                 TextButton(onClick = onDelete) { Text("Delete") }
