@@ -1,4 +1,5 @@
 name: SHALU Android APK Build
+run-name: SHALU Phase 2 compile verification
 
 on:
   push:
