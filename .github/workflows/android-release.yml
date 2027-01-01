@@ -1,6 +1,6 @@
 name: SHALU Signed Release APK
 
-'on':
+on:
   workflow_dispatch:
 
 permissions:
