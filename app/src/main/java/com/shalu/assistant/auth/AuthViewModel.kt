@@ -1,7 +1,9 @@
 package com.shalu.assistant.auth
 
 import android.app.Activity
+import android.content.Context
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.PhoneAuthCredential
@@ -124,6 +126,20 @@ class AuthViewModel(
                 message = "Email and phone verified. SHALU Personal is ready.") }
             .onFailure { _state.value = _state.value.copy(loading = false,
                 message = it.localizedMessage ?: "Could not save user profile.") }
+    }
+
+    companion object {
+        fun factory(context: Context): ViewModelProvider.Factory =
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    if (modelClass.isAssignableFrom(AuthViewModel::class.java)) {
+                        val repository = AuthRepository(context.applicationContext)
+                        return AuthViewModel(repository) as T
+                    }
+                    throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+                }
+            }
     }
 
     fun signOut() {
