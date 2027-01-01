@@ -16,7 +16,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="YOUR_PROJECT_ID.firebaseapp.com"
+                <data android:scheme="https" android:host="shalu-personal.firebaseapp.com"
                     android:pathPrefix="/__/auth/links" />
             </intent-filter>
         </activity>
