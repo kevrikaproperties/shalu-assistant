@@ -20,7 +20,6 @@ import androidx.compose.runtime.*
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.shalu.assistant.auth.AuthViewModel
 import com.shalu.assistant.core.BiometricGate
