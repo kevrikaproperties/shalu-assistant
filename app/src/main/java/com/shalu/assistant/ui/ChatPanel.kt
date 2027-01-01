@@ -61,7 +61,7 @@ fun ChatPanel(userId: String) {
             speech?.start(
                 speechLanguage,
                 onResult = { recognized -> draft = listOf(draft, recognized).filter { it.isNotBlank() }.joinToString(" ") },
-                onError = { status = it },
+                onFailure = { status = it },
                 onListening = { listening = it }
             )
         } else {
@@ -129,7 +129,7 @@ fun ChatPanel(userId: String) {
                         PackageManager.PERMISSION_GRANTED) {
                         speech?.start("ta-IN",
                             onResult = { draft = listOf(draft, it).filter { part -> part.isNotBlank() }.joinToString(" ") },
-                            onError = { status = it },
+                            onFailure = { status = it },
                             onListening = { listening = it })
                     } else microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
                 }
@@ -142,7 +142,7 @@ fun ChatPanel(userId: String) {
                         PackageManager.PERMISSION_GRANTED) {
                         speech?.start("en-IN",
                             onResult = { draft = listOf(draft, it).filter { part -> part.isNotBlank() }.joinToString(" ") },
-                            onError = { status = it },
+                            onFailure = { status = it },
                             onListening = { listening = it })
                     } else microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
                 }
