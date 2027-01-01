@@ -43,7 +43,7 @@ import java.net.URLEncoder
 @Composable fun ShaluWorkspaceTabs(personalContent: @Composable () -> Unit){
  var mode by remember{mutableIntStateOf(0)}
  var destination by remember{mutableIntStateOf(0)}
- Column(Modifier.fillMaxSize()){
+ Column(Modifier.fillMaxSize().imePadding()){
   if(destination==0 || destination==1){
    TabRow(selectedTabIndex=mode){
     Tab(selected=mode==0,onClick={mode=0},text={Text("Personal Home")})
