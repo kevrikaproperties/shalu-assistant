@@ -1,0 +1,13 @@
+<resources>
+    <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#B85D87</item>
+        <item name="android:statusBarColor">#FFF5F8</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">#FFF9F3</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowSplashScreenBackground">#FFF5F8</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_shalu_launcher</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#F1ECFC</item>
+    </style>
+</resources>
