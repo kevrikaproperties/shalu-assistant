@@ -85,6 +85,7 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
     var title by remember { mutableStateOf("") }
     var hoursAhead by remember { mutableStateOf("1") }
     var mood by remember { mutableStateOf("") }
+    var draftMessage by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Shalu is ready • ஷாலு தயார்") }
     var master by remember { mutableStateOf(ShaluCore.isEnabled(context)) }
     var voiceLock by remember { mutableStateOf(ShaluCore.isVoiceLockEnabled(context)) }
@@ -199,6 +200,29 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
                         Text(DateFormat.getDateTimeInstance().format(Date(entry.createdAtMillis)),
                             style = MaterialTheme.typography.bodySmall)
                     }
+                }
+            }
+            item {
+                Section("Tamil / Tanglish / English message helper") {
+                    OutlinedTextField(
+                        draftMessage, { draftMessage = it },
+                        label = { Text("Type a message in any supported style") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (draftMessage.isNotBlank()) {
+                        Text("Detected language: " + MessageLanguageHelper.detect(draftMessage).name)
+                        if (MessageLanguageHelper.detect(draftMessage) == com.shalu.assistant.modules.ShaluLanguage.TANGLISH) {
+                            Text("Tamil script: " + MessageLanguageHelper.transliterateTanglish(draftMessage))
+                        }
+                    }
+                    Button(enabled = draftMessage.isNotBlank(), onClick = {
+                        val share = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, draftMessage)
+                        }
+                        context.startActivity(Intent.createChooser(share, "Share message"))
+                    }) { Text("Share message") }
+                    Text("Tanglish conversion uses a small built-in word dictionary. Unknown words stay as typed.")
                 }
             }
             item {
