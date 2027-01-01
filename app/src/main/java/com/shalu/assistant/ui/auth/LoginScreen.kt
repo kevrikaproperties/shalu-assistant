@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,7 +14,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -106,11 +104,16 @@ fun LoginScreen(
                     Text(state.message, color = MaterialTheme.colorScheme.primary)
                 }
 
-                Spacer(Modifier.size(2.dp))
-                OutlinedButton(onClick = { /* The app's existing secure sign-in flow remains authoritative. */ },
-                    enabled = false, modifier = Modifier.fillMaxWidth()) {
-                    Text("Biometric sign-in • enable after first secure login")
-                }
+                Text("Developer fallback • verified test account", style = MaterialTheme.typography.labelMedium)
+                OutlinedTextField(
+                    value = state.password, onValueChange = viewModel::updatePassword,
+                    label = { Text("Test account password") }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Button(
+                    onClick = { viewModel.signInWithEmailPassword() },
+                    enabled = !state.loading, modifier = Modifier.fillMaxWidth()
+                ) { Text("Sign in with Email/Password (Dev)") }
             }
         }
     }
