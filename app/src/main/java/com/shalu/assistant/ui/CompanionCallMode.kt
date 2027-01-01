@@ -44,7 +44,7 @@ import com.shalu.assistant.data.ChatMessageEntity
 import com.shalu.assistant.modules.GeminiChatEngine
 import com.shalu.assistant.modules.ShaluConversationMode
 import com.shalu.assistant.modules.SpeechInputController
-import com.shalu.assistant.modules.TamilEnglishVoiceController
+import com.shalu.assistant.modules.NeuralVoiceController
 import kotlinx.coroutines.launch
 
 @Composable
@@ -57,7 +57,7 @@ fun CompanionCallEntry() {
     var status by remember { mutableStateOf("Tap the call button and speak naturally.") }
     val conversation = remember { mutableStateListOf<ChatMessageEntity>() }
     val speech = remember(context) { SpeechInputController(context) }
-    val voice = remember(context) { TamilEnglishVoiceController(context) }
+    val voice = remember(context) { NeuralVoiceController(context) }
     val engine = remember { GeminiChatEngine() }
 
     fun beginListening() {
@@ -149,8 +149,9 @@ fun CompanionCallEntry() {
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) { Text(if (listening) "Listening…" else "🎙 Tap to speak") }
-                    OutlinedButton(onClick = { voice.speak("வணக்கம்! சொல்லு மச்சா, கேட்கிறேன்.", true) },
-                        modifier = Modifier.fillMaxWidth()) { Text("Play greeting") }
+                    OutlinedButton(onClick = {
+                        scope.launch { voice.speak("வணக்கம்! சொல்லு மச்சா, கேட்கிறேன்.", true) }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Play greeting") }
                     Text("Bluetooth playback follows Android's supported media route. Headset microphone selection depends on the phone and speech-recognition service.",
                         style = MaterialTheme.typography.bodySmall)
                 }
