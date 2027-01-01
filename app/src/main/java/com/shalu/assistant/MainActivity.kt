@@ -225,6 +225,7 @@ private fun PersonalHomeContent(voice: TamilEnglishVoiceController?, onSignOut: 
             item {
                 Section("Today at a glance") {
                     Text("${reminders.count { !it.completed }} active reminders • ${moodEntries.size} mood check-ins")
+                    reminders.filter { !it.completed }.minByOrNull { it.dueAtMillis }?.let { next -> Text("Next: ${next.title} • ${DateFormat.getDateTimeInstance().format(Date(next.dueAtMillis))}") }
                     Text(if (reminders.any { !it.completed }) "Suggestion: review your next reminder and keep one small priority for today." else "Suggestion: add one priority for today when you are ready.")
                 }
             }

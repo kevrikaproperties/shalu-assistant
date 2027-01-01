@@ -27,6 +27,8 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.shalu.assistant.core.BiometricGate
 import com.shalu.assistant.modules.ShaluModulePrefs
 import com.shalu.assistant.services.ShaluWakeWordService
+import com.shalu.assistant.data.ReminderRepository
+import com.shalu.assistant.reminders.ReminderScheduler
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.net.URLEncoder
@@ -44,6 +46,7 @@ import java.net.URLEncoder
  var emotion by remember{mutableStateOf(ShaluModulePrefs.enabled(c,"emotional_reminders",true))}
  var blocked by remember{mutableStateOf(ShaluModulePrefs.blockedPackages(c).joinToString(","))}
  var msg by remember{mutableStateOf("Android controls device authentication and background permissions.")}
+ var denialCount by remember{mutableIntStateOf(0)}
  val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
   if (granted) { ShaluModulePrefs.setEnabled(c, "wake_word", true); val i=Intent(c,ShaluWakeWordService::class.java); if(android.os.Build.VERSION.SDK_INT>=26)c.startForegroundService(i) else c.startService(i); wake=true }
   else { wake=false; ShaluModulePrefs.setEnabled(c, "wake_word", false); msg="Microphone permission denied; wake-word remains off." }
@@ -51,7 +54,7 @@ import java.net.URLEncoder
  fun set(k:String,v:Boolean)=ShaluModulePrefs.setEnabled(c,k,v)
  AdvancedSection("Master Control • All modules"){
   ModuleSwitch("Call management announcements",call){call=it;set("call_management",it)}
-  ModuleSwitch("WhatsApp notification screening",wa){wa=it;set("whatsapp_screening",it)}
+  ModuleSwitch("WhatsApp notification privacy filter",wa){wa=it;set("whatsapp_screening",it)}
   ModuleSwitch("Notification read-aloud",notice){notice=it;set("notification_read_aloud",it)}
   ModuleSwitch("Hi Shalu wake-word",wake){ enabled -> if(enabled && ContextCompat.checkSelfPermission(c, android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) { micPermission.launch(android.Manifest.permission.RECORD_AUDIO) } else { wake=enabled; set("wake_word",enabled); val i=Intent(c,ShaluWakeWordService::class.java); if(enabled) try { if(android.os.Build.VERSION.SDK_INT>=26)c.startForegroundService(i) else c.startService(i) } catch(_:Exception) { wake=false;set("wake_word",false);msg="Could not start microphone service. Check Android restrictions." } else c.stopService(i) } }
   ModuleSwitch("Shopping & booking assistant",booking){booking=it;set("booking_assistant",it)}
@@ -65,7 +68,7 @@ import java.net.URLEncoder
    if(a==null)msg="Open SHALU activity to authenticate." else{
     val result=BiometricManager.from(c).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL)
     if(result!=BiometricManager.BIOMETRIC_SUCCESS)msg="Set up device biometrics or screen lock in Android Settings."
-    else BiometricGate.authenticate(a){ok->msg=if(ok)"Device authentication succeeded." else "Authentication cancelled or failed."}
+    else BiometricGate.authenticate(a){ok->if(ok){denialCount=0;msg="Device authentication succeeded."}else{denialCount++;msg=when(denialCount){1->"Access denied. Nice try 😄 Shalu is still locked.";2->"Second attempt? The security aunty has noticed. 🔐";3->"Three strikes! Even the plot documents need more proof. 😂";else->"Access remains denied. Please authenticate with your device lock."}}}
    }
   }){Text("Verify device biometric / screen lock")}
   Text(msg,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.secondary)
@@ -103,7 +106,15 @@ import java.net.URLEncoder
     val record=listOf(name.trim(),phone.trim(),interest.trim(),follow.trim(),plot.toString(),state).joinToString("|")
     leads=(leads+record).distinct();c.getSharedPreferences("kevrika_crm",Context.MODE_PRIVATE).edit().putStringSet("leads",leads.toSet()).apply()
     val n=name.trim();val ph=phone.trim();val interestValue=interest.trim();val followValue=follow.trim();val plotValue=plot;val stateValue=state
-    scope.launch{runCatching{if(!uid.isNullOrBlank())FirebaseFirestore.getInstance().collection("users").document(uid).collection("leads").document().set(mapOf("name" to n,"phone" to ph,"interest" to interestValue,"followUp" to followValue,"plotNumber" to plotValue,"plotStatus" to stateValue,"createdAtMillis" to System.currentTimeMillis())).await()}.onSuccess{status="Lead saved locally; cloud sync attempted."}.onFailure{status="Lead saved locally; cloud retry needed: ${it.localizedMessage}"}}
+    scope.launch{
+     runCatching{
+      val due=System.currentTimeMillis()+24L*60L*60L*1000L
+      val reminderRepo=ReminderRepository(c)
+      val reminderId=reminderRepo.add("Follow up with $n • $ph",due)
+      ReminderScheduler.schedule(c,reminderId,"Follow up with $n",due,false)
+      if(!uid.isNullOrBlank())FirebaseFirestore.getInstance().collection("users").document(uid).collection("leads").document().set(mapOf("name" to n,"phone" to ph,"interest" to interestValue,"followUp" to followValue,"plotNumber" to plotValue,"plotStatus" to stateValue,"createdAtMillis" to System.currentTimeMillis())).await()
+     }.onSuccess{status="Lead saved; a follow-up reminder was scheduled. Cloud sync attempted."}.onFailure{status="Lead saved locally; follow-up/cloud sync needs retry: ${it.localizedMessage}"}
+    }
     name="";phone=""
    }){Text("Save lead & follow-up")}
    Text(status,style=MaterialTheme.typography.bodySmall)
