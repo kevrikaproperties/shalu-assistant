@@ -23,7 +23,7 @@ interface ReminderDao {
     @Query("SELECT * FROM reminders WHERE updatedAtMillis > :since")
     suspend fun changedSince(since: Long): List<ReminderEntity>
 
-    @Query("SELECT * FROM reminders WHERE completed = 0 AND dueAtMillis > :now")
+    @Query("SELECT * FROM reminders WHERE completed = 0 AND (dueAtMillis > :now OR dailyRepeat = 1)")
     suspend fun upcoming(now: Long): List<ReminderEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
