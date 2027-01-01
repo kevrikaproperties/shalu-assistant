@@ -83,6 +83,7 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
     val reminders by repo.observe().collectAsState(initial = emptyList())
     val moodEntries by repo.observeMoods().collectAsState(initial = emptyList())
     var title by remember { mutableStateOf("") }
+    var hoursAhead by remember { mutableStateOf("1") }
     var mood by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Shalu is ready • ஷாலு தயார்") }
     var master by remember { mutableStateOf(ShaluCore.isEnabled(context)) }
@@ -127,17 +128,23 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
                 Section("Daily reminders") {
                     OutlinedTextField(title, { title = it }, label = { Text("What should Shalu remind you?") },
                         modifier = Modifier.fillMaxWidth())
-                    Button(enabled = title.isNotBlank(), onClick = {
-                        val due = System.currentTimeMillis() + 3_600_000L
+                    OutlinedTextField(
+                        value = hoursAhead,
+                        onValueChange = { hoursAhead = it.filter(Char::isDigit).take(3) },
+                        label = { Text("Remind me in how many hours? (1–720)") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Button(enabled = title.isNotBlank() && (hoursAhead.toLongOrNull() ?: 0L) in 1L..720L, onClick = {
+                        val due = System.currentTimeMillis() + (hoursAhead.toLong() * 3_600_000L)
                         val savedTitle = title.trim()
                         scope.launch {
                             val id = repo.add(savedTitle, due, mood)
                             ReminderScheduler.schedule(context, id, savedTitle, due)
                             runCatching { repo.syncToCloud() }
                             title = ""
-                            status = "Reminder saved locally for one hour from now."
+                            status = "Reminder scheduled on this device."
                         }
-                    }) { Text("Add reminder • 1 hour") }
+                    }) { Text("Schedule reminder") }
                     if (reminders.isEmpty()) Text("No reminders yet.")
                 }
             }
