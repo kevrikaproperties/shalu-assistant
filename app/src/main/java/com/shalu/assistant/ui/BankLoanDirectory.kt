@@ -95,8 +95,9 @@ fun BankLoanDirectory(){
   val prefs=context.getSharedPreferences("shalu_lender_rates",Context.MODE_PRIVATE)
   loanLenders.forEach{lender->
    val stored=prefs.getFloat("${lender.name}_rate",Float.NaN)
-   if(!stored.isNaN())rates[lender.name]=LoanRate(stored.toDouble(),
-    prefs.getLong("${lender.name}_checked",0L),prefs.getBoolean("${lender.name}_manual",false))
+   val checked=prefs.getLong("${lender.name}_checked",0L)
+   if(!stored.isNaN()||checked>0L)rates[lender.name]=LoanRate(
+    if(stored.isNaN())null else stored.toDouble(),checked,prefs.getBoolean("${lender.name}_manual",false))
   }
   rates[selectedLender]?.rate?.let{annualRate=it.toString()}
  }
