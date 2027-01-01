@@ -41,6 +41,7 @@ import com.shalu.assistant.ui.BookingAssistantSection
 import com.shalu.assistant.ui.BankLoanDirectory
 import com.shalu.assistant.ui.CompanionCallEntry
 import com.shalu.assistant.ui.FriendsFunMode
+import com.shalu.assistant.ui.NeuralVoiceSettingsCard
 import com.shalu.assistant.ui.EnglishMessageTranslator
 import com.shalu.assistant.modules.SpeechInputController
 import com.shalu.assistant.data.ChatRepository
@@ -393,6 +394,7 @@ private fun PersonalHomeContent(voice: TamilEnglishVoiceController?, onSignOut: 
                         }) { Text("Speak English") }
                     }
                     Text("Basic language detection supports Tamil, Tanglish and English. It is not full AI translation or phonetic transliteration.")
+                    NeuralVoiceSettingsCard()
                 }
             }
             item {
