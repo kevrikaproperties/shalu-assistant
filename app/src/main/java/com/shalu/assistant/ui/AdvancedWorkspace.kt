@@ -148,6 +148,7 @@ private fun AdvancedSection(title: String, content: @Composable ColumnScope.() -
 
 @Composable
 fun EnglishMessageTranslator() {
+ val context=LocalContext.current
  val scope=rememberCoroutineScope()
  var source by remember{mutableStateOf("")}
  var result by remember{mutableStateOf("")}
@@ -159,7 +160,7 @@ fun EnglishMessageTranslator() {
    loading=true;error="";result=""
    scope.launch{runCatching{GeminiChatEngine().translateToEnglish(source)}.onSuccess{result=it}.onFailure{error=it.localizedMessage?: "Translation unavailable" };loading=false}
   }){Text(if(loading)"Translating…" else "Convert to natural English")}
-  if(result.isNotBlank()){Text(result);OutlinedButton(onClick={val i=Intent(Intent.ACTION_SEND).apply{type="text/plain";putExtra(Intent.EXTRA_TEXT,result)};LocalContext.current.startActivity(Intent.createChooser(i,"Share English message"))}){Text("Share English message")}}
+  if(result.isNotBlank()){Text(result);OutlinedButton(onClick={val i=Intent(Intent.ACTION_SEND).apply{type="text/plain";putExtra(Intent.EXTRA_TEXT,result)};context.startActivity(Intent.createChooser(i,"Share English message"))}){Text("Share English message")}}
   if(error.isNotBlank())Text(error,color=MaterialTheme.colorScheme.error)
   Text("AI translation requires network access. Review names, numbers and business details before sending.",style=MaterialTheme.typography.bodySmall)
  }
