@@ -31,6 +31,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -54,6 +55,7 @@ fun ChatPanel(userId: String) {
     var status by remember { mutableStateOf("Tamil • Tanglish • English") }
     var busy by remember { mutableStateOf(false) }
     var listening by remember { mutableStateOf(false) }
+    val reactions = remember { mutableStateMapOf<String, String>() }
     var speechLanguage by remember { mutableStateOf("ta-IN") }
     val speech = remember(context) { SpeechInputController(context) }
     val microphonePermission = rememberLauncherForActivityResult(
@@ -99,7 +101,9 @@ fun ChatPanel(userId: String) {
                 }
             }
             items(messages, key = { it.id }) { message ->
-                ChatBubble(message)
+                ChatBubble(message, reaction = reactions[message.id], onReact = { emoji ->
+                    if (reactions[message.id] == emoji) reactions.remove(message.id) else reactions[message.id] = emoji
+                })
             }
         }
         OutlinedTextField(
@@ -166,7 +170,7 @@ fun ChatPanel(userId: String) {
 }
 
 @Composable
-private fun ChatBubble(message: ChatMessageEntity) {
+private fun ChatBubble(message: ChatMessageEntity, reaction: String?, onReact: (String) -> Unit) {
     val isUser = message.role == "user"
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -180,6 +184,16 @@ private fun ChatBubble(message: ChatMessageEntity) {
             Text(if (isUser) "You" else "SHALU", style = MaterialTheme.typography.labelMedium)
             Spacer(Modifier.height(3.dp))
             Text(message.text, style = MaterialTheme.typography.bodyMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                listOf("❤️", "😂", "👍", "🥰", "😮").forEach { emoji ->
+                    androidx.compose.material3.TextButton(
+                        onClick = { onReact(emoji) },
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 5.dp, vertical = 0.dp)
+                    ) {
+                        Text(if (reaction == emoji) "$emoji ✓" else emoji)
+                    }
+                }
+            }
         }
     }
 }
