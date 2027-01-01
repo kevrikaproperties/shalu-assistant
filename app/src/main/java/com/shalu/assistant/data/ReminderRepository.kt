@@ -16,8 +16,8 @@ class ReminderRepository(context: Context) {
     fun observe(): Flow<List<ReminderEntity>> = reminders.observeAll()
     fun observeMoods(): Flow<List<MoodEntryEntity>> = moods.observeAll()
 
-    suspend fun add(title: String, dueAtMillis: Long, mood: String = ""): Long =
-        reminders.insert(ReminderEntity(title = title, dueAtMillis = dueAtMillis, mood = mood))
+    suspend fun add(title: String, dueAtMillis: Long, mood: String = "", dailyRepeat: Boolean = false): Long =
+        reminders.insert(ReminderEntity(title = title, dueAtMillis = dueAtMillis, mood = mood, dailyRepeat = dailyRepeat))
     suspend fun complete(id: Long) = reminders.complete(id)
     suspend fun delete(id: Long) {
         reminders.delete(id)
@@ -45,7 +45,8 @@ class ReminderRepository(context: Context) {
                 dueAtMillis = doc.getLong("dueAtMillis") ?: 0L,
                 mood = doc.getString("mood").orEmpty(),
                 completed = doc.getBoolean("completed") ?: false,
-                updatedAtMillis = doc.getLong("updatedAtMillis") ?: 0L
+                updatedAtMillis = doc.getLong("updatedAtMillis") ?: 0L,
+                dailyRepeat = doc.getBoolean("dailyRepeat") ?: false
             )
             val local = reminders.findById(id)
             if (local == null || remote.updatedAtMillis > local.updatedAtMillis) {
@@ -59,6 +60,7 @@ class ReminderRepository(context: Context) {
                     "dueAtMillis" to item.dueAtMillis,
                     "mood" to item.mood,
                     "completed" to item.completed,
+                    "dailyRepeat" to item.dailyRepeat,
                     "updatedAtMillis" to item.updatedAtMillis
                 )
             ).await()
