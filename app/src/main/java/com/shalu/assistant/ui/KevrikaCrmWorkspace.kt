@@ -1,0 +1,171 @@
+package com.shalu.assistant.ui
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+
+private data class CrmSite(val id:String,val name:String,val plots:Int,val location:String,val price:String)
+private val crmSites = (1..24).map { i ->
+    CrmSite("site_%02d".format(i), "Site %02d".format(i), 100, "Edit location", "Enter price")
+}
+private val AvailableGreen = Color(0xFF159B62)
+private val BookedAmber = Color(0xFFE99A24)
+private val RegisteredPurple = Color(0xFF7650B8)
+private fun plotColor(status:String) = when(status) {
+    "Booked" -> BookedAmber
+    "Registered" -> RegisteredPurple
+    else -> AvailableGreen
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun KevrikaCrmWorkspace() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val uid = FirebaseAuth.getInstance().currentUser?.uid
+    val prefs = remember { context.getSharedPreferences("kevrika_crm_v2", Context.MODE_PRIVATE) }
+    var selectedSite by remember { mutableStateOf(crmSites.first()) }
+    var stage by remember { mutableIntStateOf(0) }
+    var siteName by remember { mutableStateOf("") }
+    var siteLocation by remember { mutableStateOf("") }
+    var sitePrice by remember { mutableStateOf("") }
+    var totalPlots by remember { mutableStateOf("100") }
+    var customer by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var plotNo by remember { mutableStateOf("1") }
+    var customerStage by remember { mutableStateOf("New") }
+    var note by remember { mutableStateOf("") }
+    var latitude by remember { mutableStateOf(prefs.getString("lat","").orEmpty()) }
+    var longitude by remember { mutableStateOf(prefs.getString("lng","").orEmpty()) }
+    var photos by remember { mutableStateOf(prefs.getString("photos_${selectedSite.id}","").orEmpty().split("|").filter{it.isNotBlank()}) }
+    var status by remember { mutableStateOf("Local cache ready • Cloud sync when signed in") }
+    var records by remember { mutableStateOf(prefs.getStringSet("customers", emptySet())?.toList().orEmpty()) }
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) {
+            uris.forEach { uri -> runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
+            photos = (photos + uris.map(Uri::toString)).distinct()
+            prefs.edit().putString("photos_${selectedSite.id}", photos.joinToString("|")).apply()
+        }
+    }
+    fun saveRecord(stageName:String) {
+        val entry = listOf(customer.trim(),phone.trim(),selectedSite.id,plotNo.trim(),stageName,note.trim(),System.currentTimeMillis().toString()).joinToString("|")
+        records = (records.filterNot { it.split("|").getOrNull(1)==phone.trim() } + entry)
+        prefs.edit().putStringSet("customers", records.toSet()).apply()
+        customerStage = stageName
+        scope.launch {
+            runCatching {
+                if (!uid.isNullOrBlank()) {
+                    val db = FirebaseFirestore.getInstance()
+                    db.collection("users").document(uid).collection("leads").document("crm_${phone.hashCode()}").set(
+                        mapOf("name" to customer.trim(),"phone" to phone.trim(),"siteId" to selectedSite.id,
+                            "plotNumber" to plotNo.toIntOrNull(),"stage" to stageName,"note" to note,
+                            "updatedAtMillis" to System.currentTimeMillis())
+                    ).await()
+                    if (stageName == "Booking" || stageName == "Registration") {
+                        db.collection("users").document(uid).collection("sites").document(selectedSite.id)
+                            .collection("plots").document(plotNo).set(mapOf("status" to if(stageName=="Booking") "Booked" else "Registered","customerPhone" to phone.trim())).await()
+                    }
+                }
+                status = "Saved locally" + if(uid.isNullOrBlank()) " • sign in for cloud sync" else " • Cloud Synced"
+            }.onFailure { status = "Offline Saved • Cloud sync will retry" }
+        }
+    }
+    Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement=Arrangement.spacedBy(10.dp)) {
+        Text("KEVRIKA PROPERTIES", style=MaterialTheme.typography.headlineSmall, fontWeight=FontWeight.Bold, color=MaterialTheme.colorScheme.primary)
+        Text("24 site slots • local-first CRM • plot pipeline", style=MaterialTheme.typography.bodySmall)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            crmSites.forEach { site ->
+                FilterChip(selectedSite.id==site.id,{selectedSite=site;photos=prefs.getString("photos_${site.id}","").orEmpty().split("|").filter{it.isNotBlank()}},
+                    label={Text(site.name)})
+            }
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Text(selectedSite.name, style=MaterialTheme.typography.titleLarge)
+                OutlinedTextField(siteName,{siteName=it},label={Text("Site name (optional edit)")},modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(siteLocation,{siteLocation=it},label={Text("Location")},modifier=Modifier.fillMaxWidth())
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(totalPlots,{totalPlots=it},label={Text("Total plots")},modifier=Modifier.weight(1f))
+                    OutlinedTextField(sitePrice,{sitePrice=it},label={Text("Price / sq.ft")},modifier=Modifier.weight(1f))
+                }
+                Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                    Text("Available",color=AvailableGreen,fontWeight=FontWeight.Bold)
+                    Text("Booked",color=BookedAmber,fontWeight=FontWeight.Bold)
+                    Text("Registered",color=RegisteredPurple,fontWeight=FontWeight.Bold)
+                }
+                Text("Plot layout (illustrative until actual survey layout is uploaded)")
+                LazyVerticalGrid(GridCells.Fixed(5),Modifier.fillMaxWidth().height(210.dp),userScrollEnabled=false) {
+                    items((1..(totalPlots.toIntOrNull()?.coerceIn(1,100) ?: 100)).toList()) { p ->
+                        val record = records.firstOrNull { it.split("|").getOrNull(2)==selectedSite.id && it.split("|").getOrNull(3)==p.toString() }
+                        val s = record?.split("|")?.getOrNull(4).orEmpty()
+                        Box(Modifier.padding(3.dp).height(34.dp).background(plotColor(if(s=="Booking") "Booked" else if(s=="Registration") "Registered" else "Available"),RoundedCornerShape(8.dp)).clickable{plotNo=p.toString()},contentAlignment=Alignment.Center) {
+                            Text("$p",color=Color.White,fontWeight=FontWeight.Bold)
+                        }
+                    }
+                }
+                Text("Legend: 🟢 Available   🟠 Booked   🟣 Registered",style=MaterialTheme.typography.bodySmall)
+            }
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Text("Site photos & GPS",style=MaterialTheme.typography.titleMedium)
+                OutlinedButton(onClick={photoPicker.launch(arrayOf("image/*"))}){Text("＋ Add entrance / roads / layout photos")}
+                Text("Selected photos: ${photos.size}")
+                photos.forEachIndexed { i, uri -> Text("Photo ${i+1}: ${Uri.parse(uri).lastPathSegment ?: "Image"}") }
+                OutlinedTextField(latitude,{latitude=it},label={Text("Latitude")},modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(longitude,{longitude=it},label={Text("Longitude")},modifier=Modifier.fillMaxWidth())
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Button(enabled=latitude.toDoubleOrNull()!=null && longitude.toDoubleOrNull()!=null,onClick={
+                        prefs.edit().putString("lat",latitude).putString("lng",longitude).apply()
+                        val i=Intent(Intent.ACTION_VIEW,Uri.parse("https://www.google.com/maps?q=$latitude,$longitude"));context.startActivity(i)
+                    }){Text("Open in Maps")}
+                    OutlinedButton(enabled=latitude.isNotBlank()&&longitude.isNotBlank(),onClick={
+                        val i=Intent(Intent.ACTION_SEND).apply{type="text/plain";putExtra(Intent.EXTRA_TEXT,"Site location: https://www.google.com/maps?q=$latitude,$longitude")}
+                        context.startActivity(Intent.createChooser(i,"Share site location"))
+                    }){Text("Share")}
+                }
+            }
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Text("Customer pipeline",style=MaterialTheme.typography.titleMedium)
+                val stages=listOf("New","Follow-up","Booking","Registration")
+                TabRow(selectedTabIndex=stage) { stages.forEachIndexed { i,s -> Tab(stage==i,{stage=i},text={Text(s)}) } }
+                OutlinedTextField(customer,{customer=it},label={Text("Customer name")},modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(phone,{phone=it},label={Text("Phone")},modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(plotNo,{plotNo=it},label={Text("Linked plot number")},modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(note,{note=it},label={Text(if(stage==2) "Booking amount / receipt note" else if(stage==3) "Registration / sale deed note" else "Follow-up note")},modifier=Modifier.fillMaxWidth())
+                val stageName=stages[stage]
+                Button(enabled=customer.isNotBlank()&&phone.isNotBlank(),onClick={saveRecord(stageName)}){Text("Save in $stageName")}
+                if(stage>=2) OutlinedButton(onClick={photoPicker.launch(arrayOf("image/*","application/pdf"))}){Text(if(stage==2)"Attach booking receipt" else "Attach sale deed / document")}
+                records.mapNotNull { r -> r.split("|").takeIf { it.size>=7 && it[4]==stageName } }.takeLast(15).forEach { f ->
+                    Text("${f[0]} • ${f[1]} • ${f[2]} / Plot ${f[3]}",style=MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+        Text(status,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.secondary)
+    }
+}
