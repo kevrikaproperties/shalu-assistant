@@ -9,6 +9,7 @@ data class ReminderEntity(
     val title: String,
     val dueAtMillis: Long,
     val mood: String = "",
+    val dailyRepeat: Boolean = false,
     val completed: Boolean = false,
     val updatedAtMillis: Long = System.currentTimeMillis()
 )
