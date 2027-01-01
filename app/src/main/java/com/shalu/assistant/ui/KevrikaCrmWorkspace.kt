@@ -56,6 +56,9 @@ fun KevrikaCrmWorkspace() {
     var siteLocation by remember { mutableStateOf("") }
     var sitePrice by remember { mutableStateOf("") }
     var totalPlots by remember { mutableStateOf("100") }
+    var plotArea by remember { mutableStateOf("") }
+    var facing by remember { mutableStateOf("") }
+    var projectNote by remember { mutableStateOf("") }
     var customer by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var plotNo by remember { mutableStateOf("1") }
@@ -190,6 +193,43 @@ fun KevrikaCrmWorkspace() {
                     }
                 }
                 Text("Legend: 🟢 Available   🟠 Booked   🟣 Registered",style=MaterialTheme.typography.bodySmall)
+                OutlinedTextField(plotArea,{plotArea=it.filter(Char::isDigit)},label={Text("Typical plot area (sq.ft)")},modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(facing,{facing=it},label={Text("Facing (e.g. East / North)")},modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(projectNote,{projectNote=it},label={Text("DTCP / project note (optional)")},modifier=Modifier.fillMaxWidth())
+                val availablePlots = (1..(totalPlots.toIntOrNull()?.coerceIn(1,100) ?: 100)).filter { number ->
+                    val savedStage = records.firstOrNull { it.split("|").getOrNull(2)==selectedSite.id && it.split("|").getOrNull(3)==number.toString() }?.split("|")?.getOrNull(4)
+                    savedStage != "Booking" && savedStage != "Registration"
+                }
+                OutlinedButton(enabled=availablePlots.isNotEmpty(),onClick={
+                    val title = siteName.ifBlank { selectedSite.name }
+                    val locationText = siteLocation.ifBlank { "Location to be confirmed" }
+                    val rate = sitePrice.ifBlank { "Contact for rate" }
+                    val plotsText = availablePlots.joinToString(", ")
+                    val mapLink = if(latitude.toDoubleOrNull()!=null && longitude.toDoubleOrNull()!=null) "\\nLocation: https://www.google.com/maps?q=$latitude,$longitude" else ""
+                    val shareText = buildString {
+                        append("KEVRIKA PROPERTIES • $title\\n")
+                        append("Available plots: $plotsText\\n")
+                        append("Plot No: As selected • Sq.ft: ${plotArea.ifBlank { "Confirm per plot" }} • Facing: ${facing.ifBlank { "Confirm" }}\\n")
+                        append("Rate: ₹$rate / sq.ft\\n")
+                        append("Total price: Calculate by actual plot area and rate\\n")
+                        append("Location: $locationText")
+                        if(projectNote.isNotBlank()) append("\\nNote: $projectNote")
+                        append(mapLink)
+                    }
+                    val localLayout = photos.firstOrNull { runCatching { Uri.parse(it).scheme == "content" }.getOrDefault(false) }
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        if(localLayout != null) {
+                            type = "image/*"
+                            putExtra(Intent.EXTRA_STREAM, Uri.parse(localLayout))
+                            putExtra(Intent.EXTRA_TEXT, shareText)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        } else {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, shareText)
+                        }
+                    }
+                    context.startActivity(Intent.createChooser(send,"Share available plots"))
+                }) { Text("Share available plots & site details") }
             }
         }
         Card(Modifier.fillMaxWidth()) {
