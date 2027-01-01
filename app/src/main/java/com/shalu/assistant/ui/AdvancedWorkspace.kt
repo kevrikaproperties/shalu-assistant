@@ -34,7 +34,7 @@ import kotlinx.coroutines.tasks.await
 import java.net.URLEncoder
 @Composable fun ShaluWorkspaceTabs(personalContent: @Composable () -> Unit){
  var tab by remember{mutableIntStateOf(0)}
- Column(Modifier.fillMaxSize()){TabRow(selectedTabIndex=tab){Tab(tab==0,{tab=0},{Text("Personal Home")});Tab(tab==1,{tab=1},{Text("Kevrika Properties")})};if(tab==0)personalContent()else KevrikaPropertiesTab()}
+ Column(Modifier.fillMaxSize()){TabRow(selectedTabIndex=tab){Tab(selected = tab==0, onClick = { tab=0 }, text = { Text("Personal Home") });Tab(selected = tab==1, onClick = { tab=1 }, text = { Text("Kevrika Properties") })};if(tab==0)personalContent()else KevrikaPropertiesTab()}
 }
 @Composable fun MasterControlDashboard(){
  val c=LocalContext.current
