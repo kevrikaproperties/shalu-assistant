@@ -14,7 +14,7 @@ object MessageLanguageHelper {
         "ungalukku" to "உங்களுக்கு", "unga" to "உங்க", "ungal" to "உங்கள்",
         "seri" to "சரி", "sari" to "சரி", "venum" to "வேண்டும்", "vendam" to "வேண்டாம்",
         "pannu" to "பண்ணு", "pannunga" to "பண்ணுங்க", "panren" to "பண்ணுறேன்",
-        "panrேன்" to "பண்ணுறேன்", "solu" to "சொல்லு", "sollu" to "சொல்லு",
+"solu" to "சொல்லு", "sollu" to "சொல்லு",
         "sollunga" to "சொல்லுங்க", "nandri" to "நன்றி", "saptiya" to "சாப்பிட்டியா",
         "saaptiya" to "சாப்பிட்டியா", "saapten" to "சாப்பிட்டேன்", "nalla" to "நல்ல",
         "illa" to "இல்லை", "illai" to "இல்லை", "aama" to "ஆமா", "ama" to "ஆமா",
