@@ -222,7 +222,7 @@ private fun PersonalHomeContent(voice: TamilEnglishVoiceController?, onSignOut: 
     }) { insets ->
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize().padding(insets).imePadding().padding(16.dp),
+            modifier = Modifier.fillMaxSize().padding(insets).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
