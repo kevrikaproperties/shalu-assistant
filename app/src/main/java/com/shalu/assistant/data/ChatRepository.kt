@@ -27,7 +27,7 @@ class ChatRepository(context:Context){
   messagesFor(mode).observeAll()
  fun observeMemories():Flow<List<MemoryEntity>>=memories.observeAll()
 
- suspend fun restoreMemories(uid:String):String?=try{
+ suspend fun restoreMemories(uid:String):String? { return try {
   val user=FirebaseAuth.getInstance().currentUser?:return "Sign in to sync your personal memories."
   require(user.uid==uid){"Signed-in account mismatch; cloud sync paused."}
   user.getIdToken(true).await()
@@ -47,7 +47,7 @@ class ChatRepository(context:Context){
    )).await()
   }
   null
- }catch(_:Exception){"Offline Saved • personal memory sync will retry when your account and connection are ready."}
+ } catch (_: Exception) { "Offline Saved • personal memory sync will retry when your account and connection are ready." } }
 
  suspend fun send(uid:String,rawText:String,mode:ShaluConversationMode=ShaluConversationMode.JUST_US):ChatSendResult{
   val user=FirebaseAuth.getInstance().currentUser?:throw IllegalStateException("Please sign in before sending a cloud-synced message.")
@@ -65,7 +65,7 @@ class ChatRepository(context:Context){
    syncWarning="Offline Saved • personal memory change is kept on this device and will retry."
   val reply=when{
    commandAttempt?.isFailure==true->"I couldn't sync that personal memory right now. It's kept locally and will retry when the connection is ready."
-   commandAttempt?.getOrNull()!=null->commandAttempt.getOrNull()!!
+   commandAttempt?.getOrNull()!=null->commandAttempt?.getOrNull()!!
    else->{
     val recent=modeMessages.latest(16).asReversed()
     val saved=if(mode==ShaluConversationMode.JUST_US) memories.getAll().map{it.content} else emptyList()
