@@ -2,6 +2,7 @@ package com.shalu.assistant.data
 
 import android.content.Context
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.auth.FirebaseAuth
 import com.shalu.assistant.modules.GeminiChatEngine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.tasks.await
@@ -20,6 +21,9 @@ class ChatRepository(context: Context) {
 
     suspend fun restoreMemories(uid: String): String? {
         return try {
+            FirebaseAuth.getInstance().currentUser?.let { user ->
+                if (user.uid == uid) user.getIdToken(true).await()
+            }
             val docs = firestore.collection("users").document(uid)
                 .collection("memories").get().await().documents
             val remote = docs.mapNotNull { doc ->
@@ -58,6 +62,9 @@ class ChatRepository(context: Context) {
     }
 
     suspend fun send(uid: String, rawText: String): ChatSendResult {
+        FirebaseAuth.getInstance().currentUser?.let { user ->
+            if (user.uid == uid) user.getIdToken(true).await()
+        }
         val text = rawText.trim()
         require(text.isNotBlank()) { "Type a message first." }
 
