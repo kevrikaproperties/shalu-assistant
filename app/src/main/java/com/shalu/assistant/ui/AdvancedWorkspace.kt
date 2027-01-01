@@ -108,7 +108,7 @@ import java.net.URLEncoder
    leads.takeLast(20).forEach{r->val p=r.split("|");Text("${p.getOrNull(0).orEmpty()} • ${p.getOrNull(1).orEmpty()}");Text("Follow-up: ${p.getOrNull(3).orEmpty()} • Plot ${p.getOrNull(4).orEmpty()}");OutlinedButton(onClick = {dial=p.getOrNull(1).orEmpty()}){Text("Prepare follow-up call")};Divider()}
   }}
  }
- if(dial!=null)AlertDialog(onDismissRequest{dial=null},title={Text("Confirm follow-up call")},text={Text("SHALU opens the dialler. You must tap Call yourself.")},confirmButton={TextButton(onClick{val n=dial.orEmpty();dial=null;c.startActivity(Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+Uri.encode(n))))}){Text("Open dialler")}},dismissButton={TextButton(onClick{dial=null}){Text("Cancel")}})
+ if(dial!=null)AlertDialog(onDismissRequest = {dial=null},title={Text("Confirm follow-up call")},text={Text("SHALU opens the dialler. You must tap Call yourself.")},confirmButton={TextButton(onClick = {val n=dial.orEmpty();dial=null;c.startActivity(Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+Uri.encode(n))))}){Text("Open dialler")}},dismissButton={TextButton(onClick = {dial=null}){Text("Cancel")}})
 }
 @Composable fun BookingAssistantSection(){
  val c=LocalContext.current
@@ -122,12 +122,12 @@ import java.net.URLEncoder
   OutlinedTextField(query,{query=it},label={Text("Search or compare")},modifier=Modifier.fillMaxWidth())
   OutlinedTextField(address,{address=it},label={Text("Saved address (this device)")},modifier=Modifier.fillMaxWidth())
   OutlinedTextField(contact,{contact=it},label={Text("Saved contact (this device)")},modifier=Modifier.fillMaxWidth())
-  OutlinedButton(onClick{c.getSharedPreferences("shalu_booking",0).edit().putString("address",address).putString("contact",contact).apply();status="Address and contact saved locally."}){Text("Save address & contact")}
-  Button(enabled=query.isNotBlank(),onClick{val q=URLEncoder.encode("$category $query compare prices","UTF-8");c.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://www.google.com/search?q=$q")));status="Provider search opened. Compare price, date, cancellation and reviews."}){Text("Search & compare")}
-  OutlinedButton(enabled=query.isNotBlank(),onClick{confirm=true}){Text("Review before checkout")}
+  OutlinedButton(onClick = {c.getSharedPreferences("shalu_booking",0).edit().putString("address",address).putString("contact",contact).apply();status="Address and contact saved locally."}){Text("Save address & contact")}
+  Button(enabled=query.isNotBlank(),onClick = {val q=URLEncoder.encode("$category $query compare prices","UTF-8");c.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://www.google.com/search?q=$q")));status="Provider search opened. Compare price, date, cancellation and reviews."}){Text("Search & compare")}
+  OutlinedButton(enabled=query.isNotBlank(),onClick = {confirm=true}){Text("Review before checkout")}
   Text(status,style=MaterialTheme.typography.bodySmall)
  }
- if(confirm)AlertDialog(onDismissRequest{confirm=false},title={Text("Explicit checkout confirmation")},text={Text("SHALU will not enter payment details, submit a booking or pay. Review the provider, total price, dates and cancellation policy. You complete payment yourself on the provider's secure page.")},confirmButton={TextButton(onClick{confirm=false;val q=URLEncoder.encode("$category $query official booking","UTF-8");c.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://www.google.com/search?q=$q")))}){Text("Confirm & open provider search")}},dismissButton={TextButton(onClick{confirm=false}){Text("Cancel")}})
+ if(confirm)AlertDialog(onDismissRequest = {confirm=false},title={Text("Explicit checkout confirmation")},text={Text("SHALU will not enter payment details, submit a booking or pay. Review the provider, total price, dates and cancellation policy. You complete payment yourself on the provider's secure page.")},confirmButton={TextButton(onClick = {confirm=false;val q=URLEncoder.encode("$category $query official booking","UTF-8");c.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://www.google.com/search?q=$q")))}){Text("Confirm & open provider search")}},dismissButton={TextButton(onClick = {confirm=false}){Text("Cancel")}})
 }
 
 @Composable

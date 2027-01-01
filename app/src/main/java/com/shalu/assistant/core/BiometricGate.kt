@@ -2,6 +2,7 @@ package com.shalu.assistant.core
 
 import androidx.appcompat.app.AppCompatActivity
 import androidx.biometric.BiometricPrompt
+import androidx.biometric.BiometricManager
 import androidx.core.content.ContextCompat
 
 object BiometricGate {
@@ -33,7 +34,7 @@ object BiometricGate {
         val info = BiometricPrompt.PromptInfo.Builder()
             .setTitle("Shalu Security")
             .setSubtitle("Authenticate to continue")
-            .setNegativeButtonText("Cancel")
+            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL)
             .build()
 
         prompt.authenticate(info)
