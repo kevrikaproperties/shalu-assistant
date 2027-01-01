@@ -17,34 +17,44 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private fun shaluAvatarSlot(contextMood:String):String {
-    val m=contextMood.lowercase()
-    val slot=when {
-        listOf("happy","joy","great","சந்தோஷ","மகிழ்").any{m.contains(it)} -> 1
-        listOf("sad","கவலை","வருத்த","சோகம்").any{m.contains(it)} -> 8
-        listOf("angry","கோப").any{m.contains(it)} -> 14
-        listOf("tired","சோர்வு","களைப்பு").any{m.contains(it)} -> 21
-        listOf("love","romantic","அன்பு").any{m.contains(it)} -> 27
-        else -> 3
-    }
-    return "shalu_avatar_%02d.webp".format(slot)
+private enum class ShaluGesture(val firstSlot: Int) {
+    WAVE(1), THINKING(6), LISTENING(11), CARE_HUG(16), HAPPY_CELEBRATE(21), SLEEPY_IDLE(26)
 }
 
-/** Reads user-supplied avatar assets from app/src/main/assets; shows a gentle fallback until supplied. */
+/** Stable 30-slot mapping: five visual variations are reserved for each of six gestures. */
+private fun shaluAvatarSlot(contextMood: String): String {
+    val m = contextMood.lowercase()
+    val gesture = when {
+        listOf("wave", "hello", "vanakkam", "வணக்கம்", "ஹாய்").any(m::contains) -> ShaluGesture.WAVE
+        listOf("think", "thinking", "confused", "யோசனை", "சிந்தி").any(m::contains) -> ShaluGesture.THINKING
+        listOf("listen", "listening", "pesu", "கேட்கிறேன்", "கேளு").any(m::contains) -> ShaluGesture.LISTENING
+        listOf("care", "hug", "comfort", "sad", "கவலை", "வருத்த", "அன்பு").any(m::contains) -> ShaluGesture.CARE_HUG
+        listOf("happy", "joy", "great", "celebrate", "சந்தோஷ", "மகிழ்").any(m::contains) -> ShaluGesture.HAPPY_CELEBRATE
+        listOf("sleep", "sleepy", "idle", "tired", "சோர்வு", "தூக்கம்").any(m::contains) -> ShaluGesture.SLEEPY_IDLE
+        else -> ShaluGesture.SLEEPY_IDLE
+    }
+    val variation = (m.hashCode().and(Int.MAX_VALUE) % 5)
+    return "shalu_avatar_%02d.webp".format(gesture.firstSlot + variation)
+}
+
+/** Loads a supplied avatar asset; the fallback keeps the UI usable until the 30 artwork files are added. */
 @Composable
-fun ShaluAvatar(moodOrContext:String, modifier:Modifier=Modifier, description:String="SHALU avatar") {
-    val context= LocalContext.current
-    val fileName=remember(moodOrContext){shaluAvatarSlot(moodOrContext)}
-    val bitmap by produceState<android.graphics.Bitmap?>(initialValue=null,fileName) {
-        value=withContext(Dispatchers.IO) {
+fun ShaluAvatar(moodOrContext: String, modifier: Modifier = Modifier, description: String = "SHALU avatar") {
+    val context = LocalContext.current
+    val fileName = remember(moodOrContext) { shaluAvatarSlot(moodOrContext) }
+    val bitmap by produceState<android.graphics.Bitmap?>(initialValue = null, fileName) {
+        value = withContext(Dispatchers.IO) {
             runCatching { context.assets.open(fileName).use { BitmapFactory.decodeStream(it) } }.getOrNull()
         }
     }
-    if(bitmap!=null) {
-        Image(bitmap!!.asImageBitmap(),contentDescription=description,modifier=modifier.clip(CircleShape))
+    if (bitmap != null) {
+        Image(bitmap!!.asImageBitmap(), contentDescription = description, modifier = modifier.clip(CircleShape))
     } else {
-        Box(modifier.size(76.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),contentAlignment=Alignment.Center) {
-            Text("💗",style=MaterialTheme.typography.headlineMedium)
+        Box(
+            modifier.size(76.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("💗", style = MaterialTheme.typography.headlineMedium)
         }
     }
 }
