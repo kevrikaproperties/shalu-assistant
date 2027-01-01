@@ -30,6 +30,7 @@ import com.shalu.assistant.modules.MessageLanguageHelper
 import com.shalu.assistant.modules.ServiceAccess
 import com.shalu.assistant.modules.TamilEnglishVoiceController
 import com.shalu.assistant.reminders.ReminderScheduler
+import com.shalu.assistant.ui.theme.ShaluTheme
 import com.shalu.assistant.ui.auth.LoginScreen
 import com.shalu.assistant.ui.auth.OtpScreen
 import com.shalu.assistant.ui.ChatPanel
@@ -56,7 +57,7 @@ class MainActivity : AppCompatActivity() {
         emailLink = intent?.data?.toString()
         voice = TamilEnglishVoiceController(this)
         setContent {
-            MaterialTheme {
+            ShaluTheme {
                 val state by authVm.state.collectAsState()
                 when {
                     state.authenticated -> PersonalHome(
