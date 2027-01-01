@@ -19,4 +19,7 @@ interface MoodDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(entries: List<MoodEntryEntity>)
+
+    @Query("INSERT INTO mood_entries (id, mood, response, createdAtMillis) VALUES (:id, :mood, :response, :createdAtMillis) ON CONFLICT(id) DO UPDATE SET mood = excluded.mood, response = excluded.response, createdAtMillis = excluded.createdAtMillis WHERE excluded.createdAtMillis > mood_entries.createdAtMillis")
+    suspend fun mergeRemote(id: Long, mood: String, response: String, createdAtMillis: Long)
 }
