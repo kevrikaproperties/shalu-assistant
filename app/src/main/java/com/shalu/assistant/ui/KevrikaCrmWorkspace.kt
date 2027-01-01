@@ -156,7 +156,7 @@ fun KevrikaCrmWorkspace() {
             }.onFailure { status = "Offline Saved • Cloud sync will retry" }
         }
     }
-    Column(Modifier.fillMaxSize().imePadding().padding(12.dp), verticalArrangement=Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement=Arrangement.spacedBy(10.dp)) {
         Text("KEVRIKA PROPERTIES", style=MaterialTheme.typography.headlineSmall, fontWeight=FontWeight.Bold, color=MaterialTheme.colorScheme.primary)
         Text("24 site slots • local-first CRM • plot pipeline", style=MaterialTheme.typography.bodySmall)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
