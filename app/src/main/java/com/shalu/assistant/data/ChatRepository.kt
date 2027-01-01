@@ -4,6 +4,7 @@ import android.content.Context
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.auth.FirebaseAuth
 import com.shalu.assistant.modules.GeminiChatEngine
+import com.shalu.assistant.modules.ShaluConversationMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.tasks.await
 
@@ -62,7 +63,7 @@ class ChatRepository(context: Context) {
         }
     }
 
-    suspend fun send(uid: String, rawText: String): ChatSendResult {
+    suspend fun send(uid: String, rawText: String, mode: ShaluConversationMode = ShaluConversationMode.JUST_US): ChatSendResult {
         val user = FirebaseAuth.getInstance().currentUser
             ?: throw IllegalStateException("Please sign in before sending a cloud-synced message.")
         require(user.uid == uid) { "Signed-in account mismatch; sync paused." }
@@ -84,7 +85,7 @@ class ChatRepository(context: Context) {
         } else {
             val recent = messages.latest(16).asReversed()
             val savedMemories = memories.getAll().map { it.content }
-            engine.reply(recent, savedMemories)
+            engine.reply(recent, savedMemories, mode)
         }
 
         val assistantMessage = ChatMessageEntity(role = "assistant", text = reply)
