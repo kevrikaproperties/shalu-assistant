@@ -5,7 +5,6 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.PhoneAuthCredential
 import com.google.firebase.auth.PhoneAuthProvider
 import com.shalu.assistant.data.UserRepository
@@ -32,7 +31,7 @@ class AuthViewModel(
 ) : ViewModel() {
     private val _state = MutableStateFlow(AuthUiState(
         email = repository.savedEmail.orEmpty(),
-        authenticated = FirebaseAuth.getInstance().currentUser?.phoneNumber != null
+        authenticated = repository.currentUser?.phoneNumber != null
     ))
     val state: StateFlow<AuthUiState> = _state.asStateFlow()
 
@@ -115,7 +114,7 @@ class AuthViewModel(
     }
 
     private suspend fun finishAccount(phone: String) {
-        val user = FirebaseAuth.getInstance().currentUser
+        val user = repository.currentUser
         if (user == null) {
             _state.value = _state.value.copy(loading = false, message = "Please sign in again.")
             return
