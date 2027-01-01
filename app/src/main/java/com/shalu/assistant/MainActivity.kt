@@ -29,6 +29,7 @@ import com.shalu.assistant.data.ReminderRepository
 import com.shalu.assistant.modules.MessageLanguageHelper
 import com.shalu.assistant.modules.ServiceAccess
 import com.shalu.assistant.modules.TamilEnglishVoiceController
+import com.shalu.assistant.modules.VoiceDialer
 import com.shalu.assistant.reminders.ReminderScheduler
 import com.shalu.assistant.ui.theme.ShaluTheme
 import com.shalu.assistant.ui.auth.LoginScreen
@@ -93,10 +94,12 @@ class MainActivity : AppCompatActivity() {
         wakeSpeech?.start(
             java.util.Locale.getDefault().toLanguageTag(),
             onResult = { spoken ->
-                val uid = FirebaseAuth.getInstance().currentUser?.uid
-                if (uid != null) lifecycleScope.launch(Dispatchers.IO) {
-                    runCatching { ChatRepository(this@MainActivity).send(uid, spoken) }
-                        .onFailure { error -> runOnUiThread { Toast.makeText(this@MainActivity, error.localizedMessage ?: "Could not send voice message", Toast.LENGTH_LONG).show() } }
+                if (!VoiceDialer.handle(this@MainActivity, spoken)) {
+                    val uid = FirebaseAuth.getInstance().currentUser?.uid
+                    if (uid != null) lifecycleScope.launch(Dispatchers.IO) {
+                        runCatching { ChatRepository(this@MainActivity).send(uid, spoken) }
+                            .onFailure { error -> runOnUiThread { Toast.makeText(this@MainActivity, error.localizedMessage ?: "Could not send voice message", Toast.LENGTH_LONG).show() } }
+                    }
                 }
             },
             onFailure = { message -> Toast.makeText(this, message, Toast.LENGTH_SHORT).show() },
