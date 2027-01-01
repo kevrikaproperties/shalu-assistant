@@ -1,0 +1,135 @@
+package com.shalu.assistant.data
+
+import android.content.Context
+import com.google.firebase.firestore.FirebaseFirestore
+import com.shalu.assistant.modules.GeminiChatEngine
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.tasks.await
+
+data class ChatSendResult(val reply: String, val syncWarning: String? = null)
+
+class ChatRepository(context: Context) {
+    private val db = ShaluDatabase.get(context.applicationContext)
+    private val messages = db.chatMessageDao()
+    private val memories = db.memoryDao()
+    private val firestore = FirebaseFirestore.getInstance()
+    private val engine = GeminiChatEngine()
+
+    fun observeMessages(): Flow<List<ChatMessageEntity>> = messages.observeAll()
+    fun observeMemories(): Flow<List<MemoryEntity>> = memories.observeAll()
+
+    suspend fun restoreMemories(uid: String): String? {
+        return try {
+            val docs = firestore.collection("users").document(uid)
+                .collection("memories").get().await().documents
+            val remote = docs.mapNotNull { doc ->
+                val value = doc.getString("content") ?: return@mapNotNull null
+                MemoryEntity(
+                    id = doc.id,
+                    content = value,
+                    createdAtMillis = doc.getLong("createdAtMillis") ?: 0L,
+                    updatedAtMillis = doc.getLong("updatedAtMillis") ?: 0L
+                )
+            }
+            if (remote.isNotEmpty()) memories.upsertAll(remote)
+            null
+        } catch (error: Exception) {
+            "Memory cloud restore failed: " + (error.localizedMessage ?: "Unknown error")
+        }
+    }
+
+    suspend fun send(uid: String, rawText: String): ChatSendResult {
+        val text = rawText.trim()
+        require(text.isNotBlank()) { "Type a message first." }
+
+        val userMessage = ChatMessageEntity(role = "user", text = text)
+        messages.insert(userMessage)
+        var syncWarning = saveMessage(uid, userMessage)
+
+        val commandReply = handleMemoryCommand(uid, text)
+        val reply = commandReply ?: run {
+            val recent = messages.latest(16).asReversed()
+            val savedMemories = memories.getAll().map { it.content }
+            engine.reply(recent, savedMemories)
+        }
+
+        val assistantMessage = ChatMessageEntity(role = "assistant", text = reply)
+        messages.insert(assistantMessage)
+        val assistantSyncWarning = saveMessage(uid, assistantMessage)
+        if (syncWarning == null) syncWarning = assistantSyncWarning
+        return ChatSendResult(reply, syncWarning)
+    }
+
+    private suspend fun handleMemoryCommand(uid: String, text: String): String? {
+        val normalized = text.trim()
+        val lower = normalized.lowercase()
+
+        if (lower == "what do you remember?" || lower == "what do you remember" ||
+            lower == "நினைவில் என்ன இருக்கு?" || lower == "என்ன நினைவில் இருக்கு?") {
+            val all = memories.getAll()
+            return if (all.isEmpty()) {
+                "I don't have any saved memories yet. Use “Remember that …” to save something."
+            } else {
+                "Here are your saved memories:\n" + all.joinToString("\n") { "• " + it.content }
+            }
+        }
+
+        if (lower == "forget all memories" || lower == "forget everything") {
+            memories.clear()
+            val collection = firestore.collection("users").document(uid).collection("memories")
+            collection.get().await().documents.forEach { it.reference.delete().await() }
+            return "All saved memories have been cleared from this device and your cloud profile."
+        }
+
+        if (lower.startsWith("forget ")) {
+            val phrase = normalized.substringAfter(' ').trim().trim('"')
+            if (phrase.isBlank()) return "Tell me which memory you want me to forget."
+            val matches = memories.getAll().filter { it.content.contains(phrase, ignoreCase = true) }
+            matches.forEach { memory ->
+                memories.delete(memory.id)
+                firestore.collection("users").document(uid).collection("memories")
+                    .document(memory.id).delete().await()
+            }
+            return if (matches.isEmpty()) "I couldn't find a saved memory matching that phrase."
+            else "Removed " + matches.size + " matching saved memory item(s)."
+        }
+
+        val memoryText = when {
+            lower.startsWith("remember that ") -> normalized.substring(14).trim()
+            lower.startsWith("remember ") -> normalized.substring(9).trim()
+            lower.startsWith("நினைவில் வை ") -> normalized.substringAfter("நினைவில் வை ").trim()
+            else -> ""
+        }
+        if (memoryText.isNotBlank()) {
+            val memory = MemoryEntity(content = memoryText)
+            memories.insert(memory)
+            firestore.collection("users").document(uid).collection("memories")
+                .document(memory.id).set(
+                    mapOf(
+                        "content" to memory.content,
+                        "createdAtMillis" to memory.createdAtMillis,
+                        "updatedAtMillis" to memory.updatedAtMillis
+                    )
+                ).await()
+            return "Saved to your personal memory: " + memory.content
+        }
+        return null
+    }
+
+    private suspend fun saveMessage(uid: String, message: ChatMessageEntity): String? {
+        return try {
+            firestore.collection("users").document(uid).collection("chat_messages")
+                .document(message.id).set(
+                    mapOf(
+                        "role" to message.role,
+                        "text" to message.text,
+                        "createdAtMillis" to message.createdAtMillis
+                    )
+                ).await()
+            null
+        } catch (error: Exception) {
+            "Chat is saved on this device; cloud sync failed: " +
+                (error.localizedMessage ?: "Unknown error")
+        }
+    }
+}
