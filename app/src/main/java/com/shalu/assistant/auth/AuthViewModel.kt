@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.google.firebase.FirebaseException
 import com.google.firebase.auth.PhoneAuthCredential
 import com.google.firebase.auth.PhoneAuthProvider
 import com.shalu.assistant.data.UserRepository
@@ -81,7 +82,7 @@ class AuthViewModel(
                 override fun onVerificationCompleted(credential: PhoneAuthCredential) {
                     viewModelScope.launch { linkPhoneCredential(credential) }
                 }
-                override fun onVerificationFailed(e: Exception) {
+                override fun onVerificationFailed(e: FirebaseException) {
                     _state.value = _state.value.copy(loading = false, message = e.localizedMessage ?: "Phone verification failed.")
                 }
                 override fun onCodeSent(id: String, token: PhoneAuthProvider.ForceResendingToken) {
