@@ -153,6 +153,9 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
                     OutlinedTextField(mood, { mood = it },
                         label = { Text("How are you feeling? / இன்று எப்படி இருக்கீங்க?") },
                         modifier = Modifier.fillMaxWidth())
+                    if (mood.isNotBlank() && MessageLanguageHelper.detect(mood) == com.shalu.assistant.modules.ShaluLanguage.TANGLISH) {
+                        Text("Tamil script: " + MessageLanguageHelper.transliterateTanglish(mood))
+                    }
                     Button(enabled = mood.isNotBlank(), onClick = {
                         status = when {
                             mood.contains("sad", true) || mood.contains("கவலை") ->
