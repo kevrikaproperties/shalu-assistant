@@ -30,6 +30,13 @@ class AuthRepository(context: Context) {
         requireAuth().sendSignInLinkToEmail(email.trim(), settings).await()
         prefs.edit().putString("pending_email", email.trim()).apply()
     }
+    suspend fun signInWithEmailPassword(email: String, password: String): FirebaseUser {
+        require(email.isNotBlank()) { "Enter your email address." }
+        require(password.isNotBlank()) { "Enter your password." }
+        val user = requireNotNull(requireAuth().signInWithEmailAndPassword(email.trim(), password).await().user)
+        require(user.isEmailVerified) { "Email/password account is not email-verified yet." }
+        return user
+    }
     suspend fun completeEmailSignIn(email: String, link: String): FirebaseUser {
         val firebase = requireAuth()
         require(firebase.isSignInWithEmailLink(link)) { "Invalid SHALU sign-in link." }
