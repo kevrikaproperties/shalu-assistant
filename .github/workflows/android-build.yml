@@ -44,6 +44,9 @@ jobs:
           test -s gradle/wrapper/gradle-wrapper.properties
           ./gradlew --version
 
+      - name: Print Android signing fingerprints
+        run: ./gradlew :app:signingReport
+
       - name: Build debug APK
         run: ./gradlew assembleDebug --stacktrace
 
