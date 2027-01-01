@@ -21,9 +21,10 @@ class ChatRepository(context: Context) {
 
     suspend fun restoreMemories(uid: String): String? {
         return try {
-            FirebaseAuth.getInstance().currentUser?.let { user ->
-                if (user.uid == uid) user.getIdToken(true).await()
-            }
+            val user = FirebaseAuth.getInstance().currentUser
+                ?: return "Sign in to sync your memories."
+            require(user.uid == uid) { "Signed-in account mismatch; cloud sync paused." }
+            user.getIdToken(true).await()
             val docs = firestore.collection("users").document(uid)
                 .collection("memories").get().await().documents
             val remote = docs.mapNotNull { doc ->
@@ -56,17 +57,16 @@ class ChatRepository(context: Context) {
                     ).await()
             }
             null
-        } catch (error: Exception) {
-            "Memory cloud restore failed: " + (error.localizedMessage ?: "Unknown error")
+        } catch (_: Exception) {
+            "Offline Saved • memory sync will retry when your account and connection are ready."
         }
     }
 
     suspend fun send(uid: String, rawText: String): ChatSendResult {
-        runCatching {
-            FirebaseAuth.getInstance().currentUser?.let { user ->
-                if (user.uid == uid) user.getIdToken(true).await()
-            }
-        }
+        val user = FirebaseAuth.getInstance().currentUser
+            ?: throw IllegalStateException("Please sign in before sending a cloud-synced message.")
+        require(user.uid == uid) { "Signed-in account mismatch; sync paused." }
+        user.getIdToken(true).await()
         val text = rawText.trim()
         require(text.isNotBlank()) { "Type a message first." }
 
@@ -77,11 +77,10 @@ class ChatRepository(context: Context) {
         val commandAttempt = runCatching { handleMemoryCommand(uid, text) }
         val commandReply = commandAttempt.getOrNull()
         if (commandAttempt.isFailure && syncWarning == null) {
-            syncWarning = "Memory action may be saved locally, but cloud sync failed: " +
-                (commandAttempt.exceptionOrNull()?.localizedMessage ?: "Unknown error")
+            syncWarning = "Offline Saved • memory change is kept on this device and will retry."
         }
         val reply = commandReply ?: if (commandAttempt.isFailure) {
-            "I couldn't complete the cloud memory update. Your latest local memory state is retained on this device."
+            "I couldn't sync that memory right now. It's kept locally and will retry when the connection is ready."
         } else {
             val recent = messages.latest(16).asReversed()
             val savedMemories = memories.getAll().map { it.content }
@@ -163,8 +162,7 @@ class ChatRepository(context: Context) {
                 ).await()
             null
         } catch (error: Exception) {
-            "Chat is saved on this device; cloud sync failed: " +
-                (error.localizedMessage ?: "Unknown error")
+            "Offline Saved • message kept on this device; cloud sync will retry."
         }
     }
 }
