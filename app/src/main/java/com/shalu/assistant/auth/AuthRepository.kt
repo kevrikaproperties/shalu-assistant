@@ -34,7 +34,11 @@ class AuthRepository(context: Context) {
         require(email.isNotBlank()) { "Enter your email address." }
         require(password.isNotBlank()) { "Enter your password." }
         val user = requireNotNull(requireAuth().signInWithEmailAndPassword(email.trim(), password).await().user)
-        require(user.isEmailVerified) { "Email/password account is not email-verified yet." }
+        // Debug builds may enter the app for local feature testing without email verification.
+        // Release builds always enforce Firebase's verified-email requirement.
+        if (!com.shalu.assistant.BuildConfig.DEBUG) {
+            require(user.isEmailVerified) { "Email/password account is not email-verified yet." }
+        }
         return user
     }
     suspend fun completeEmailSignIn(email: String, link: String): FirebaseUser {
