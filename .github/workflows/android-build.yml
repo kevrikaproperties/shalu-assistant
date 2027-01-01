@@ -47,7 +47,8 @@ jobs:
       - name: Create CI debug keystore
         shell: bash
         run: |
-          KEYSTORE_DIR="${ANDROID_USER_HOME:-$HOME/.android}"
+          # Android Gradle Plugin resolves its default debug keystore from this directory on GitHub runners.
+          KEYSTORE_DIR="$HOME/.config/.android"
           mkdir -p "$KEYSTORE_DIR"
           keytool -genkeypair -v \
             -keystore "$KEYSTORE_DIR/debug.keystore" \
@@ -55,6 +56,8 @@ jobs:
             -alias AndroidDebugKey -keyalg RSA -keysize 2048 \
             -validity 10000 -dname "CN=Android Debug,O=Android,C=US" \
             -noprompt
+          keytool -list -v -keystore "$KEYSTORE_DIR/debug.keystore" \
+            -storepass android -alias AndroidDebugKey
 
       - name: Print Android signing fingerprints
         run: ./gradlew :app:signingReport
