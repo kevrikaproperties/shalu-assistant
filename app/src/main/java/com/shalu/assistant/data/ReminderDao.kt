@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ReminderDao {
-    @Query("SELECT * FROM reminders ORDER BY dueAtMillis ASC")
+    @Query("SELECT * FROM reminders WHERE deletedAtMillis IS NULL ORDER BY dueAtMillis ASC")
     fun observeAll(): Flow<List<ReminderEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -17,13 +17,13 @@ interface ReminderDao {
     @Query("UPDATE reminders SET completed = 1, updatedAtMillis = :updatedAt WHERE id = :id")
     suspend fun complete(id: Long, updatedAt: Long = System.currentTimeMillis())
 
-    @Query("DELETE FROM reminders WHERE id = :id")
-    suspend fun delete(id: Long)
+    @Query("UPDATE reminders SET deletedAtMillis = :deletedAt, updatedAtMillis = :deletedAt WHERE id = :id")
+    suspend fun softDelete(id: Long, deletedAt: Long = System.currentTimeMillis())
 
     @Query("SELECT * FROM reminders WHERE updatedAtMillis > :since")
     suspend fun changedSince(since: Long): List<ReminderEntity>
 
-    @Query("SELECT * FROM reminders WHERE completed = 0 AND (dueAtMillis > :now OR dailyRepeat = 1)")
+    @Query("SELECT * FROM reminders WHERE deletedAtMillis IS NULL AND completed = 0 AND (dueAtMillis > :now OR dailyRepeat = 1)")
     suspend fun upcoming(now: Long): List<ReminderEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

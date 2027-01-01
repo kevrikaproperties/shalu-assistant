@@ -20,11 +20,9 @@ class ReminderRepository(context: Context) {
         reminders.insert(ReminderEntity(title = title, dueAtMillis = dueAtMillis, mood = mood, dailyRepeat = dailyRepeat))
     suspend fun complete(id: Long) = reminders.complete(id)
     suspend fun delete(id: Long) {
-        reminders.delete(id)
-        if (FirebaseApp.getApps(appContext).isEmpty()) return
-        val user = FirebaseAuth.getInstance().currentUser ?: return
-        FirebaseFirestore.getInstance().collection("users").document(user.uid)
-            .collection("reminders").document(id.toString()).delete().await()
+        // Keep a local tombstone so an offline delete cannot be resurrected by the next cloud pull.
+        reminders.softDelete(id)
+        syncToCloud()
     }
     suspend fun addMood(mood: String, response: String): Long =
         moods.insert(MoodEntryEntity(mood = mood, response = response))
@@ -46,7 +44,8 @@ class ReminderRepository(context: Context) {
                 mood = doc.getString("mood").orEmpty(),
                 completed = doc.getBoolean("completed") ?: false,
                 updatedAtMillis = doc.getLong("updatedAtMillis") ?: 0L,
-                dailyRepeat = doc.getBoolean("dailyRepeat") ?: false
+                dailyRepeat = doc.getBoolean("dailyRepeat") ?: false,
+                deletedAtMillis = doc.getLong("deletedAtMillis")
             )
             val local = reminders.findById(id)
             if (local == null || remote.updatedAtMillis > local.updatedAtMillis) {
@@ -61,6 +60,7 @@ class ReminderRepository(context: Context) {
                     "mood" to item.mood,
                     "completed" to item.completed,
                     "dailyRepeat" to item.dailyRepeat,
+                    "deletedAtMillis" to item.deletedAtMillis,
                     "updatedAtMillis" to item.updatedAtMillis
                 )
             ).await()

@@ -3,6 +3,8 @@ package com.shalu.assistant
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.net.ConnectivityManager
+import android.net.Network
 import android.app.role.RoleManager
 import android.provider.Settings
 import androidx.activity.compose.setContent
@@ -15,6 +17,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -98,6 +102,8 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
     var mood by remember { mutableStateOf("") }
     var draftMessage by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Shalu is ready • ஷாலு தயார்") }
+    val listState = rememberLazyListState()
+    var navigationExpanded by remember { mutableStateOf(false) }
     var master by remember { mutableStateOf(ShaluCore.isEnabled(context)) }
     var voiceLock by remember { mutableStateOf(ShaluCore.isVoiceLockEnabled(context)) }
     var notificationAccess by remember { mutableStateOf(ServiceAccess.hasNotificationAccess(context)) }
@@ -129,11 +135,51 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
         }
     }
 
+    // Retry local-first pending changes whenever Android reports a network reconnect.
+    DisposableEffect(context, repo) {
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                scope.launch {
+                    runCatching { repo.syncToCloud() }
+                        .onSuccess { status = "Cloud sync complete." }
+                        .onFailure { error ->
+                            status = "Offline changes kept safely; cloud sync will retry: ${error.localizedMessage ?: "Unknown error"}"
+                        }
+                }
+            }
+        }
+        try { connectivity.registerDefaultNetworkCallback(callback) } catch (_: Exception) { }
+        onDispose {
+            try { connectivity.unregisterNetworkCallback(callback) } catch (_: Exception) { }
+        }
+    }
+
     Scaffold(topBar = {
         TopAppBar(title = { Text("SHALU • Personal Assistant") },
-            actions = { TextButton(onClick = onSignOut) { Text("Sign out") } })
+            actions = {
+                Box {
+                    TextButton(onClick = { navigationExpanded = true }) { Text("Go to") }
+                    DropdownMenu(expanded = navigationExpanded, onDismissRequest = { navigationExpanded = false }) {
+                        DropdownMenuItem(text = { Text("AI Chat") }, onClick = {
+                            navigationExpanded = false; scope.launch { listState.animateScrollToItem(1) }
+                        })
+                        DropdownMenuItem(text = { Text("Reminders") }, onClick = {
+                            navigationExpanded = false; scope.launch { listState.animateScrollToItem(2) }
+                        })
+                        DropdownMenuItem(text = { Text("Mood check-ins") }, onClick = {
+                            navigationExpanded = false; scope.launch { listState.animateScrollToItem(3 + reminders.size) }
+                        })
+                        DropdownMenuItem(text = { Text("Settings") }, onClick = {
+                            navigationExpanded = false; scope.launch { listState.animateScrollToItem(7 + reminders.size) }
+                        })
+                    }
+                }
+                TextButton(onClick = onSignOut) { Text("Sign out") }
+            })
     }) { insets ->
         LazyColumn(
+            state = listState,
             Modifier.fillMaxSize().padding(insets).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -185,16 +231,20 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
                     scope.launch {
                         repo.complete(reminder.id)
                         ReminderScheduler.cancel(context, reminder.id)
-                        runCatching { repo.syncToCloud() }.onFailure { error ->
-                            status = "Reminder completed locally; cloud sync failed: ${error.localizedMessage ?: "Unknown error"}"
-                        }
+                        runCatching { repo.syncToCloud() }
+                            .onSuccess { status = "Reminder completed and synced." }
+                            .onFailure { error ->
+                                status = "Reminder completed locally; cloud sync will retry: ${error.localizedMessage ?: "Unknown error"}"
+                            }
                     }
                 }, onDelete = {
                     scope.launch {
                         ReminderScheduler.cancel(context, reminder.id)
-                        runCatching { repo.delete(reminder.id) }.onFailure { error ->
-                            status = "Reminder deleted locally; cloud delete failed: ${error.localizedMessage ?: "Unknown error"}"
-                        }
+                        runCatching { repo.delete(reminder.id) }
+                            .onSuccess { status = "Reminder deleted." }
+                            .onFailure { error ->
+                                status = "Reminder deleted locally; cloud delete will retry: ${error.localizedMessage ?: "Unknown error"}"
+                            }
                     }
                 })
             }
@@ -209,11 +259,16 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
                     Button(enabled = mood.isNotBlank(), onClick = {
                         status = MessageLanguageHelper.moodResponse(mood)
                         scope.launch {
+                            val savedMood = mood.trim()
                             runCatching {
-                                repo.addMood(mood, status)
+                                repo.addMood(savedMood, status)
                                 repo.syncToCloud()
+                            }.onSuccess {
+                                mood = ""
+                                status = "Mood check-in saved and synced."
                             }.onFailure { error ->
-                                status = "Mood check-in saved locally; cloud sync failed: ${error.localizedMessage ?: "Unknown error"}"
+                                mood = ""
+                                status = "Mood check-in saved locally; cloud sync will retry: ${error.localizedMessage ?: "Unknown error"}"
                             }
                         }
                     }) { Text("Check in with Shalu") }
