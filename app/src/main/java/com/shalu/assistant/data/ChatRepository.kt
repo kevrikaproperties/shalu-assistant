@@ -46,8 +46,15 @@ class ChatRepository(context: Context) {
         messages.insert(userMessage)
         var syncWarning = saveMessage(uid, userMessage)
 
-        val commandReply = handleMemoryCommand(uid, text)
-        val reply = commandReply ?: run {
+        val commandAttempt = runCatching { handleMemoryCommand(uid, text) }
+        val commandReply = commandAttempt.getOrNull()
+        if (commandAttempt.isFailure && syncWarning == null) {
+            syncWarning = "Memory action may be saved locally, but cloud sync failed: " +
+                (commandAttempt.exceptionOrNull()?.localizedMessage ?: "Unknown error")
+        }
+        val reply = commandReply ?: if (commandAttempt.isFailure) {
+            "I couldn't complete the cloud memory update. Your local memory data is still available on this device."
+        } else {
             val recent = messages.latest(16).asReversed()
             val savedMemories = memories.getAll().map { it.content }
             engine.reply(recent, savedMemories)
