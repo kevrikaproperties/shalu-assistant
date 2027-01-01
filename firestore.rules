@@ -24,6 +24,9 @@ service cloud.firestore {
       match /memories/{memoryId} {
         allow read, create, update, delete: if isOwner(uid);
       }
+      match /leads/{leadId} {
+        allow read, create, update, delete: if isOwner(uid);
+      }
     }
   }
 }

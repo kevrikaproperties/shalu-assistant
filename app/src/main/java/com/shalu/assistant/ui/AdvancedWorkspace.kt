@@ -1,0 +1,129 @@
+package com.shalu.assistant.ui
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.biometric.BiometricManager
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.shalu.assistant.core.BiometricGate
+import com.shalu.assistant.modules.ShaluModulePrefs
+import com.shalu.assistant.services.ShaluWakeWordService
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import java.net.URLEncoder
+@Composable fun ShaluWorkspaceTabs(personalContent:@Composable()->Unit){
+ var tab by remember{mutableIntStateOf(0)}
+ Column(Modifier.fillMaxSize()){TabRow(selectedTabIndex=tab){Tab(tab==0,{tab=0},{Text("Personal Home")});Tab(tab==1,{tab=1},{Text("Kevrika Properties")})};if(tab==0)personalContent()else KevrikaPropertiesTab()}
+}
+@Composable fun MasterControlDashboard(){
+ val c=LocalContext.current
+ var call by remember{mutableStateOf(ShaluModulePrefs.enabled(c,"call_management"))}
+ var wa by remember{mutableStateOf(ShaluModulePrefs.enabled(c,"whatsapp_screening"))}
+ var notice by remember{mutableStateOf(ShaluModulePrefs.enabled(c,"notification_read_aloud"))}
+ var wake by remember{mutableStateOf(ShaluModulePrefs.enabled(c,"wake_word"))}
+ var booking by remember{mutableStateOf(ShaluModulePrefs.enabled(c,"booking_assistant",true))}
+ var emotion by remember{mutableStateOf(ShaluModulePrefs.enabled(c,"emotional_reminders",true))}
+ var blocked by remember{mutableStateOf(ShaluModulePrefs.blockedPackages(c).joinToString(","))}
+ var msg by remember{mutableStateOf("Android controls device authentication and background permissions.")}
+ fun set(k:String,v:Boolean)=ShaluModulePrefs.setEnabled(c,k,v)
+ Section("Master Control • All modules"){
+  ModuleSwitch("Call management announcements",call){call=it;set("call_management",it)}
+  ModuleSwitch("WhatsApp notification screening",wa){wa=it;set("whatsapp_screening",it)}
+  ModuleSwitch("Notification read-aloud",notice){notice=it;set("notification_read_aloud",it)}
+  ModuleSwitch("Hi Shalu wake-word",wake){wake=it;set("wake_word",it);val i=Intent(c,ShaluWakeWordService::class.java);if(it)try{if(android.os.Build.VERSION.SDK_INT>=26)c.startForegroundService(i)else c.startService(i)}catch(_:Exception){wake=false;set("wake_word",false);msg="Could not start microphone service. Check microphone permission and Android restrictions."}else c.stopService(i)}
+  ModuleSwitch("Shopping & booking assistant",booking){booking=it;set("booking_assistant",it)}
+  ModuleSwitch("Emotional reminders",emotion){emotion=it;set("emotional_reminders",it)}
+  Divider()
+  Text("Block notification apps by package ID (comma-separated).")
+  OutlinedTextField(blocked,{blocked=it},label={Text("Blocked package IDs")},modifier=Modifier.fillMaxWidth())
+  OutlinedButton(onClick={ShaluModulePrefs.setBlockedPackages(c,blocked.split(",").map{it.trim()}.filter{it.isNotBlank()}.toSet());msg="Privacy list saved."}){Text("Save notification privacy list")}
+  OutlinedButton(onClick={
+   val a=c as? AppCompatActivity
+   if(a==null)msg="Open SHALU activity to authenticate." else{
+    val result=BiometricManager.from(c).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+    if(result!=BiometricManager.BIOMETRIC_SUCCESS)msg="Set up device biometrics or screen lock in Android Settings."
+    else BiometricGate.authenticate(a){ok->msg=if(ok)"Device authentication succeeded." else "Authentication cancelled or failed."}
+   }
+  }){Text("Verify device biometric / screen lock")}
+  Text(msg,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.secondary)
+  Text("Voice-print is not secure authentication: recordings can be replayed or spoofed. Android PIN/biometric checks cannot be bypassed. Incoming-call announcements depend on the Call Screening role. Android restricts background microphone starts, call-log access, missed/rejected-call detection and custom ringtone interception. Notification Access must be enabled in Android Settings.",style=MaterialTheme.typography.bodySmall)
+ }
+}
+@Composable private fun ModuleSwitch(label:String,checked:Boolean,onChange:(Boolean)->Unit){Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){Text(label,Modifier.weight(1f));Switch(checked,onChange)}}
+@Composable private fun KevrikaPropertiesTab(){
+ val c=LocalContext.current;val scope=rememberCoroutineScope();val uid=FirebaseAuth.getInstance().currentUser?.uid
+ var plot by remember{mutableIntStateOf(1)};var state by remember{mutableStateOf("Available")}
+ var name by remember{mutableStateOf("")};var phone by remember{mutableStateOf("")};var interest by remember{mutableStateOf("Residential plot")};var follow by remember{mutableStateOf("Tomorrow")}
+ var status by remember{mutableStateOf("KEVRIKA PROPERTIES • Official workspace")}
+ var leads by remember{mutableStateOf(c.getSharedPreferences("kevrika_crm",Context.MODE_PRIVATE).getStringSet("leads",emptySet())?.toList().orEmpty())}
+ var dial by remember{mutableStateOf<String?>(null)}
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+  Text("KEVRIKA PROPERTIES",style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
+  Text("Official real-estate workspace • 100-plot layout • CRM • follow-up")
+  Card{Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+   Text("Interactive 100-plot schematic",style=MaterialTheme.typography.titleMedium)
+   Text("Illustrative layout only; use the approved survey plan for actual allocation.")
+   LazyVerticalGrid(GridCells.Fixed(5),Modifier.fillMaxWidth().height(360.dp),userScrollEnabled=false){
+    items((1..100).toList()){p->Surface(Modifier.padding(3.dp).height(50.dp).clickable{plot=p},color=if(plot==p)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,shape=MaterialTheme.shapes.small){Box(contentAlignment=Alignment.Center){Text("$p",fontWeight=FontWeight.Bold,color=if(plot==p)MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)}}}
+   }
+   Text("Selected plot: $plot")
+   Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf("Available","Booked","Registered").forEach{FilterChip(state==it,{state=it},{Text(it)})}}
+   Text("Status: $state")
+  }}
+  Card{Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+   Text("CRM • Capture lead",style=MaterialTheme.typography.titleMedium)
+   OutlinedTextField(name,{name=it},label={Text("Customer name")},modifier=Modifier.fillMaxWidth())
+   OutlinedTextField(phone,{phone=it},label={Text("Phone number")},modifier=Modifier.fillMaxWidth())
+   OutlinedTextField(interest,{interest=it},label={Text("Interested in")},modifier=Modifier.fillMaxWidth())
+   OutlinedTextField(follow,{follow=it},label={Text("Follow-up due")},modifier=Modifier.fillMaxWidth())
+   Button(enabled=name.isNotBlank()&&phone.isNotBlank(),onClick={
+    val record=listOf(name.trim(),phone.trim(),interest.trim(),follow.trim(),plot.toString(),state).joinToString("|")
+    leads=(leads+record).distinct();c.getSharedPreferences("kevrika_crm",Context.MODE_PRIVATE).edit().putStringSet("leads",leads.toSet()).apply()
+    val n=name.trim();val ph=phone.trim();val interestValue=interest.trim();val followValue=follow.trim();val plotValue=plot;val stateValue=state
+    scope.launch{runCatching{if(!uid.isNullOrBlank())FirebaseFirestore.getInstance().collection("users").document(uid).collection("leads").document().set(mapOf("name" to n,"phone" to ph,"interest" to interestValue,"followUp" to followValue,"plotNumber" to plotValue,"plotStatus" to stateValue,"createdAtMillis" to System.currentTimeMillis())).await()}.onSuccess{status="Lead saved locally; cloud sync attempted."}.onFailure{status="Lead saved locally; cloud retry needed: ${it.localizedMessage}"}}
+    name="";phone=""
+   }){Text("Save lead & follow-up")}
+   Text(status,style=MaterialTheme.typography.bodySmall)
+  }}
+  Card{Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
+   Text("Follow-up queue",style=MaterialTheme.typography.titleMedium)
+   if(leads.isEmpty())Text("No leads yet.")
+   leads.takeLast(20).forEach{r->val p=r.split("|");Text("${p.getOrNull(0).orEmpty()} • ${p.getOrNull(1).orEmpty()}");Text("Follow-up: ${p.getOrNull(3).orEmpty()} • Plot ${p.getOrNull(4).orEmpty()}");OutlinedButton(onClick{dial=p.getOrNull(1).orEmpty()}){Text("Prepare follow-up call")};Divider()}
+  }}
+ }
+ if(dial!=null)AlertDialog(onDismissRequest{dial=null},title={Text("Confirm follow-up call")},text={Text("SHALU opens the dialler. You must tap Call yourself.")},confirmButton={TextButton(onClick{val n=dial.orEmpty();dial=null;c.startActivity(Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+Uri.encode(n))))}){Text("Open dialler")}},dismissButton={TextButton(onClick{dial=null}){Text("Cancel")}})
+}
+@Composable fun BookingAssistantSection(){
+ val c=LocalContext.current
+ var category by remember{mutableStateOf("Flights")};var query by remember{mutableStateOf("")}
+ var address by remember{mutableStateOf(c.getSharedPreferences("shalu_booking",0).getString("address","").orEmpty())}
+ var contact by remember{mutableStateOf(c.getSharedPreferences("shalu_booking",0).getString("contact","").orEmpty())}
+ var confirm by remember{mutableStateOf(false)};var status by remember{mutableStateOf("Compare options; SHALU never pays or checks out automatically.")}
+ val cats=listOf("Flights","Buses","Movies","Hotels","Shopping")
+ Section("Shopping & booking assistant"){
+  Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){cats.forEach{FilterChip(category==it,{category=it},{Text(it)})}}
+  OutlinedTextField(query,{query=it},label={Text("Search or compare")},modifier=Modifier.fillMaxWidth())
+  OutlinedTextField(address,{address=it},label={Text("Saved address (this device)")},modifier=Modifier.fillMaxWidth())
+  OutlinedTextField(contact,{contact=it},label={Text("Saved contact (this device)")},modifier=Modifier.fillMaxWidth())
+  OutlinedButton(onClick{c.getSharedPreferences("shalu_booking",0).edit().putString("address",address).putString("contact",contact).apply();status="Address and contact saved locally."}){Text("Save address & contact")}
+  Button(enabled=query.isNotBlank(),onClick{val q=URLEncoder.encode("$category $query compare prices","UTF-8");c.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://www.google.com/search?q=$q")));status="Provider search opened. Compare price, date, cancellation and reviews."}){Text("Search & compare")}
+  OutlinedButton(enabled=query.isNotBlank(),onClick{confirm=true}){Text("Review before checkout")}
+  Text(status,style=MaterialTheme.typography.bodySmall)
+ }
+ if(confirm)AlertDialog(onDismissRequest{confirm=false},title={Text("Explicit checkout confirmation")},text={Text("SHALU will not enter payment details, submit a booking or pay. Review the provider, total price, dates and cancellation policy. You complete payment yourself on the provider's secure page.")},confirmButton={TextButton(onClick{confirm=false;val q=URLEncoder.encode("$category $query official booking","UTF-8");c.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://www.google.com/search?q=$q")))}){Text("Confirm & open provider search")}},dismissButton={TextButton(onClick{confirm=false}){Text("Cancel")}})
+}
