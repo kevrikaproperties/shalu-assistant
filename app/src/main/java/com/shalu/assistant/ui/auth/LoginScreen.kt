@@ -1,27 +1,37 @@
 package com.shalu.assistant.ui.auth
 
 import android.app.Activity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.Image
-import androidx.compose.ui.res.painterResource
-import com.shalu.assistant.R
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.shalu.assistant.auth.AuthViewModel
+import com.shalu.assistant.ui.ShaluAvatar
 
 @Composable
 fun LoginScreen(
@@ -39,43 +49,69 @@ fun LoginScreen(
         if (state.authenticated) onAuthenticated()
     }
 
-    Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Image(painter = painterResource(R.drawable.ic_shalu_launcher), contentDescription = "SHALU logo", modifier = Modifier.size(88.dp))
-        Text("SHALU", style = MaterialTheme.typography.headlineMedium)
-        Text("Your personal assistant • உங்களுக்கான துணை", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.secondary)
-        Text("Email verification uses a secure sign-in link, not an email OTP.")
-        OutlinedTextField(
-            value = state.email, onValueChange = viewModel::updateEmail,
-            label = { Text("Email address") }, singleLine = true, modifier = Modifier.fillMaxWidth()
-        )
-        Button(
-            onClick = { viewModel.sendEmailLink(hostingDomain, context.packageName) },
-            enabled = !state.loading && !state.emailVerified, modifier = Modifier.fillMaxWidth()
-        ) { Text("Send email sign-in link") }
-
-        Text("Developer fallback — existing verified Email/Password test account")
-        OutlinedTextField(
-            value = state.password, onValueChange = viewModel::updatePassword,
-            label = { Text("Test account password") }, singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Button(
-            onClick = { viewModel.signInWithEmailPassword() },
-            enabled = !state.loading, modifier = Modifier.fillMaxWidth()
-        ) { Text("Sign in with Email/Password (Dev)") }
-
-        if (state.emailVerified) {
-            Text("Email verified. Now verify your mobile number.")
-            OutlinedTextField(
-                value = state.phone, onValueChange = viewModel::updatePhone,
-                label = { Text("Mobile number (+91...)") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+    Box(
+        modifier = Modifier.fillMaxWidth().background(
+            Brush.verticalGradient(
+                listOf(Color(0xFFFFF5F8), Color(0xFFF1ECFC), Color(0xFFFFF9F3))
             )
-            Button(
-                onClick = { (context as? Activity)?.let(viewModel::sendPhoneOtp) },
-                enabled = !state.loading, modifier = Modifier.fillMaxWidth()
-            ) { Text("Send SMS OTP") }
+        ).padding(20.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(30.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFCFD)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(22.dp),
+                verticalArrangement = Arrangement.spacedBy(13.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                ShaluAvatar("wave", modifier = Modifier.size(104.dp), description = "SHALU portrait")
+                Text("Welcome Back, Macha!", style = MaterialTheme.typography.headlineMedium, color = Color(0xFF8F456B))
+                Text("SHALU", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Surface(color = Color(0xFFECE5F8), shape = RoundedCornerShape(50)) {
+                    Text("KEVRIKA PROPERTIES • TRICHY", modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                        style = MaterialTheme.typography.labelMedium, color = Color(0xFF55467F))
+                }
+                Text("Vanakkam Macha! Your personal space is ready.",
+                    style = MaterialTheme.typography.bodyMedium, color = Color(0xFF655A64))
+                Text("Secure sign-in uses an email link and mobile verification.",
+                    style = MaterialTheme.typography.bodySmall, color = Color(0xFF776C75))
+
+                OutlinedTextField(
+                    value = state.email, onValueChange = viewModel::updateEmail,
+                    label = { Text("Email address") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+                )
+                Button(
+                    onClick = { viewModel.sendEmailLink(hostingDomain, context.packageName) },
+                    enabled = !state.loading && !state.emailVerified, modifier = Modifier.fillMaxWidth()
+                ) { Text("Send secure sign-in link") }
+
+                if (state.emailVerified) {
+                    Text("Email verified. Now verify your mobile number.")
+                    OutlinedTextField(
+                        value = state.phone, onValueChange = viewModel::updatePhone,
+                        label = { Text("Mobile number (+91...)") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+                    )
+                    Button(
+                        onClick = { (context as? Activity)?.let(viewModel::sendPhoneOtp) },
+                        enabled = !state.loading, modifier = Modifier.fillMaxWidth()
+                    ) { Text("Send SMS OTP") }
+                }
+
+                if (state.loading) CircularProgressIndicator()
+                if (state.message.isNotBlank()) {
+                    Text(state.message, color = MaterialTheme.colorScheme.primary)
+                }
+
+                Spacer(Modifier.size(2.dp))
+                OutlinedButton(onClick = { /* The app's existing secure sign-in flow remains authoritative. */ },
+                    enabled = false, modifier = Modifier.fillMaxWidth()) {
+                    Text("Biometric sign-in • enable after first secure login")
+                }
+            }
         }
-        if (state.loading) CircularProgressIndicator()
-        if (state.message.isNotBlank()) Text(state.message, color = MaterialTheme.colorScheme.primary)
     }
 }
