@@ -114,7 +114,9 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
     LaunchedEffect(Unit) {
         callRole = ServiceAccess.hasCallScreeningRole(context)
         exactAlarmAllowed = Build.VERSION.SDK_INT < 31 || context.getSystemService(android.app.AlarmManager::class.java).canScheduleExactAlarms()
-        runCatching { repo.syncToCloud() }
+        runCatching { repo.syncToCloud() }.onFailure { error ->
+            status = "Cloud sync failed: ${error.localizedMessage ?: "Unknown error"}"
+        }
     }
 
     Scaffold(topBar = {
@@ -152,9 +154,11 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
                         scope.launch {
                             val id = repo.add(savedTitle, due, mood, repeats)
                             ReminderScheduler.schedule(context, id, savedTitle, due, repeats)
-                            runCatching { repo.syncToCloud() }
+                            val syncResult = runCatching { repo.syncToCloud() }
                             title = ""
-                            status = if (repeats) "Daily reminder scheduled on this device." else "Reminder scheduled on this device."
+                            status = syncResult.exceptionOrNull()?.let { error ->
+                                "Reminder saved locally; cloud sync failed: ${error.localizedMessage ?: "Unknown error"}"
+                            } ?: if (repeats) "Daily reminder scheduled on this device." else "Reminder scheduled on this device."
                             dailyRepeat = false
                         }
                     }) { Text("Schedule reminder") }
@@ -166,12 +170,16 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
                     scope.launch {
                         repo.complete(reminder.id)
                         ReminderScheduler.cancel(context, reminder.id)
-                        runCatching { repo.syncToCloud() }
+                        runCatching { repo.syncToCloud() }.onFailure { error ->
+                            status = "Reminder completed locally; cloud sync failed: ${error.localizedMessage ?: "Unknown error"}"
+                        }
                     }
                 }, onDelete = {
                     scope.launch {
                         ReminderScheduler.cancel(context, reminder.id)
-                        runCatching { repo.delete(reminder.id) }
+                        runCatching { repo.delete(reminder.id) }.onFailure { error ->
+                            status = "Reminder deleted locally; cloud delete failed: ${error.localizedMessage ?: "Unknown error"}"
+                        }
                     }
                 })
             }
@@ -189,6 +197,8 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
                             runCatching {
                                 repo.addMood(mood, status)
                                 repo.syncToCloud()
+                            }.onFailure { error ->
+                                status = "Mood check-in saved locally; cloud sync failed: ${error.localizedMessage ?: "Unknown error"}"
                             }
                         }
                     }) { Text("Check in with Shalu") }
