@@ -81,6 +81,7 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
     val scope = rememberCoroutineScope()
     val repo = remember { ReminderRepository(context) }
     val reminders by repo.observe().collectAsState(initial = emptyList())
+    val moodEntries by repo.observeMoods().collectAsState(initial = emptyList())
     var title by remember { mutableStateOf("") }
     var mood by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Shalu is ready • ஷாலு தயார்") }
@@ -168,12 +169,23 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
                         }
                         scope.launch {
                             runCatching {
-                                repo.add("Mood check-in", System.currentTimeMillis(), mood)
+                                repo.addMood(mood, status)
                                 repo.syncToCloud()
                             }
                         }
                     }) { Text("Check in with Shalu") }
                     Text(status, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+            item {
+                Section("Recent mood check-ins") {
+                    if (moodEntries.isEmpty()) Text("Your check-in history will appear here.")
+                    moodEntries.take(5).forEach { entry ->
+                        Text(entry.mood, style = MaterialTheme.typography.titleSmall)
+                        Text(entry.response)
+                        Text(DateFormat.getDateTimeInstance().format(Date(entry.createdAtMillis)),
+                            style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             }
             item {
