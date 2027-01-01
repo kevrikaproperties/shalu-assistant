@@ -19,28 +19,20 @@ object MessageLanguageHelper {
     )
 
     fun detect(text: String): ShaluLanguage = when {
-        text.any { it in '\\u0B80'..'\\u0BFF' } -> ShaluLanguage.TAMIL
-        Regex("(?i)\\\\b(macha|epdi|enna|seri|iruka|venum|pannu|solu|da|di)\\\\b")
+        text.any { it in '\u0B80'..'\u0BFF' } -> ShaluLanguage.TAMIL
+        Regex("(?i)\\b(macha|epdi|enna|seri|iruka|venum|pannu|solu|da|di)\\b")
             .containsMatchIn(text) -> ShaluLanguage.TANGLISH
         else -> ShaluLanguage.ENGLISH
     }
 
-    // Dictionary-based transliteration for common Tanglish words; unknown words remain unchanged.
-    fun transliterateTanglish(text: String): String {
-        val tokens = Regex("[\\\\p{L}]+|[^\\\\p{L}]+").findAll(text)
-        return tokens.joinToString("") { match ->
+    // Dictionary-based conversion for common Tanglish words; unknown words remain unchanged.
+    fun transliterateTanglish(text: String): String =
+        Regex("\\p{L}+|[^\\p{L}]+").findAll(text).joinToString("") { match ->
             val token = match.value
-            if (token.firstOrNull()?.isLetter() == true) {
-                val converted = tamilWords[token.lowercase(Locale.ROOT)]
-                if (converted == null) token else {
-                    when {
-                        token.first().isUpperCase() -> converted
-                        else -> converted
-                    }
-                }
-            } else token
+            if (token.firstOrNull()?.isLetter() == true)
+                tamilWords[token.lowercase(Locale.ROOT)] ?: token
+            else token
         }
-    }
 
     fun replyFor(text: String): String = when (detect(text)) {
         ShaluLanguage.TAMIL -> "சரி, புரிந்தது. இதை நான் கவனிக்கிறேன்."
@@ -49,5 +41,5 @@ object MessageLanguageHelper {
     }
 
     fun normalizeForSpeech(text: String): String =
-        text.trim().replace(Regex("\\\\s+"), " ").lowercase(Locale.ROOT)
+        text.trim().replace(Regex("\\s+"), " ").lowercase(Locale.ROOT)
 }
