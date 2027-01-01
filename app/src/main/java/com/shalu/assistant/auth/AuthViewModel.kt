@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 data class AuthUiState(
     val email: String = "",
@@ -122,7 +123,7 @@ class AuthViewModel(
             _state.value = _state.value.copy(loading = false, message = "Please sign in again.")
             return
         }
-        runCatching { users.saveVerifiedUser(user, phone) }
+        runCatching { user.getIdToken(true).await(); users.saveVerifiedUser(user, phone) }
             .onSuccess { _state.value = _state.value.copy(loading = false, authenticated = true,
                 emailVerified = true, phoneCodeSent = false,
                 message = "Email and phone verified. SHALU Personal is ready.") }
