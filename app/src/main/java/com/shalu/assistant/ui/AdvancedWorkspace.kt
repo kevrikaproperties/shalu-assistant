@@ -142,6 +142,10 @@ import java.net.URLEncoder
 }
 @Composable fun BookingAssistantSection(){
  val c=LocalContext.current
+ if (!ShaluModulePrefs.enabled(c, "booking_assistant", true)) {
+  AdvancedSection("Shopping & booking assistant") { Text("This module is switched off in Master Control.") }
+  return
+ }
  var category by remember{mutableStateOf("Flights")};var query by remember{mutableStateOf("")}
  var address by remember{mutableStateOf(c.getSharedPreferences("shalu_booking",0).getString("address","").orEmpty())}
  var contact by remember{mutableStateOf(c.getSharedPreferences("shalu_booking",0).getString("contact","").orEmpty())}
