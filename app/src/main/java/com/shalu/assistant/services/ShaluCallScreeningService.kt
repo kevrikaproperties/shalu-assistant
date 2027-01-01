@@ -14,7 +14,7 @@ class ShaluCallScreeningService:CallScreeningService(){
  override fun onCreate(){super.onCreate();tts=TextToSpeech(this){s->if(s==TextToSpeech.SUCCESS)tts?.language=Locale.getDefault()}}
  override fun onScreenCall(details:Call.Details){
   val number=details.handle?.schemeSpecificPart.orEmpty()
-  if(ShaluModulePrefs.enabled(this,"call_management")){val caller=resolveCaller(this,number);tts?.speak("Incoming call from $caller. You can answer or reject using your phone controls.",TextToSpeech.QUEUE_ADD,null,"shalu_incoming_call")}
+  if(ShaluModulePrefs.enabled(this,"call_management")){val caller=resolveCaller(this,number);val template=ShaluModulePrefs.string(this,"call_alert_template","Incoming call from {caller}. You can answer or reject using your phone controls.");tts?.speak(template.replace("{caller}",caller),TextToSpeech.QUEUE_ADD,null,"shalu_incoming_call")}
   respondToCall(details,CallResponse.Builder().setDisallowCall(false).setRejectCall(false).setSkipCallLog(false).setSkipNotification(false).build())
  }
  override fun onDestroy(){tts?.stop();tts?.shutdown();tts=null;super.onDestroy()}

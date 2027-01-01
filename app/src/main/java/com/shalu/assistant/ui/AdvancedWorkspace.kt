@@ -45,6 +45,7 @@ import java.net.URLEncoder
  var booking by remember{mutableStateOf(ShaluModulePrefs.enabled(c,"booking_assistant",true))}
  var emotion by remember{mutableStateOf(ShaluModulePrefs.enabled(c,"emotional_reminders",true))}
  var blocked by remember{mutableStateOf(ShaluModulePrefs.blockedPackages(c).joinToString(","))}
+ var callAlert by remember{mutableStateOf(ShaluModulePrefs.string(c,"call_alert_template","Incoming call from {caller}. You can answer or reject using your phone controls."))}
  var msg by remember{mutableStateOf("Android controls device authentication and background permissions.")}
  var denialCount by remember{mutableIntStateOf(0)}
  val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -62,6 +63,8 @@ import java.net.URLEncoder
   Divider()
   Text("Block notification apps by package ID (comma-separated).")
   OutlinedTextField(blocked,{blocked=it},label={Text("Blocked package IDs")},modifier=Modifier.fillMaxWidth())
+  OutlinedTextField(callAlert,{callAlert=it},label={Text("Custom call voice alert (use {caller})")},modifier=Modifier.fillMaxWidth())
+  OutlinedButton(onClick={ShaluModulePrefs.setString(c,"call_alert_template",callAlert);msg="Custom call announcement saved."}){Text("Save call announcement")}
   OutlinedButton(onClick={ShaluModulePrefs.setBlockedPackages(c,blocked.split(",").map{it.trim()}.filter{it.isNotBlank()}.toSet());msg="Privacy list saved."}){Text("Save notification privacy list")}
   OutlinedButton(onClick={
    val a=c as? AppCompatActivity
