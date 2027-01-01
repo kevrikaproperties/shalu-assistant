@@ -1,0 +1,80 @@
+package com.shalu.assistant.modules
+
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+
+class SpeechInputController(context: Context) {
+    private val recognizer = SpeechRecognizer.createSpeechRecognizer(context.applicationContext)
+
+    fun start(
+        languageTag: String,
+        onResult: (String) -> Unit,
+        onError: (String) -> Unit,
+        onListening: (Boolean) -> Unit
+    ) {
+        if (!SpeechRecognizer.isRecognitionAvailable(recognizerContext())) {
+            onError("Speech recognition is not available on this device.")
+            return
+        }
+        recognizer.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) { onListening(true) }
+            override fun onBeginningOfSpeech() = Unit
+            override fun onRmsChanged(rmsdB: Float) = Unit
+            override fun onBufferReceived(buffer: ByteArray?) = Unit
+            override fun onEndOfSpeech() { onListening(false) }
+            override fun onError(error: Int) {
+                onListening(false)
+                onError(errorMessage(error))
+            }
+            override fun onResults(results: Bundle?) {
+                onListening(false)
+                val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                    ?.firstOrNull().orEmpty()
+                if (text.isNotBlank()) onResult(text) else onError("I couldn't hear any words. Try again.")
+            }
+            override fun onPartialResults(partialResults: Bundle?) = Unit
+            override fun onEvent(eventType: Int, params: Bundle?) = Unit
+        })
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, languageTag)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, languageTag)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        }
+        try {
+            recognizer.startListening(intent)
+        } catch (error: Exception) {
+            onListening(false)
+            onError(error.localizedMessage ?: "Could not start speech recognition.")
+        }
+    }
+
+    fun stop() {
+        runCatching { recognizer.stopListening() }
+    }
+
+    fun release() {
+        runCatching { recognizer.cancel() }
+        recognizer.destroy()
+    }
+
+    private fun recognizerContext(): Context = recognizer.applicationContext
+
+    private fun errorMessage(code: Int): String = when (code) {
+        SpeechRecognizer.ERROR_AUDIO -> "Microphone audio error. Check your microphone."
+        SpeechRecognizer.ERROR_CLIENT -> "Speech recognition was interrupted. Try again."
+        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission is required."
+        SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
+            "Speech recognition needs a working network connection."
+        SpeechRecognizer.ERROR_NO_MATCH -> "No speech detected. Try speaking a little more clearly."
+        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Speech recognition is busy. Try again in a moment."
+        SpeechRecognizer.ERROR_SERVER -> "Speech recognition service is unavailable right now."
+        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "I didn't hear anything. Try again."
+        else -> "Speech recognition failed (code $code)."
+    }
+}
