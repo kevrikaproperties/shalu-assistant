@@ -106,6 +106,14 @@ fun ChatPanel(userId: String) {
                 })
             }
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("🌸", "🫂", "🥰", "😂", "❤️", "😴", "✨").forEach { sticker ->
+                androidx.compose.material3.AssistChip(
+                    onClick = { draft = (draft + " " + sticker).trim() },
+                    label = { Text(sticker) }
+                )
+            }
+        }
         OutlinedTextField(
             value = draft,
             onValueChange = { draft = it },
