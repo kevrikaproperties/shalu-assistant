@@ -31,7 +31,26 @@ class ChatRepository(context: Context) {
                     updatedAtMillis = doc.getLong("updatedAtMillis") ?: 0L
                 )
             }
-            if (remote.isNotEmpty()) memories.upsertAll(remote)
+            val localById = memories.getAll().associateBy { it.id }
+            val remoteById = remote.associateBy { it.id }
+            val newerRemote = remote.filter { item ->
+                val local = localById[item.id]
+                local == null || item.updatedAtMillis > local.updatedAtMillis
+            }
+            if (newerRemote.isNotEmpty()) memories.upsertAll(newerRemote)
+            localById.values.filter { local ->
+                val remoteItem = remoteById[local.id]
+                remoteItem == null || local.updatedAtMillis > remoteItem.updatedAtMillis
+            }.forEach { local ->
+                firestore.collection("users").document(uid).collection("memories")
+                    .document(local.id).set(
+                        mapOf(
+                            "content" to local.content,
+                            "createdAtMillis" to local.createdAtMillis,
+                            "updatedAtMillis" to local.updatedAtMillis
+                        )
+                    ).await()
+            }
             null
         } catch (error: Exception) {
             "Memory cloud restore failed: " + (error.localizedMessage ?: "Unknown error")
@@ -53,7 +72,7 @@ class ChatRepository(context: Context) {
                 (commandAttempt.exceptionOrNull()?.localizedMessage ?: "Unknown error")
         }
         val reply = commandReply ?: if (commandAttempt.isFailure) {
-            "I couldn't complete the cloud memory update. Your local memory data is still available on this device."
+            "I couldn't complete the cloud memory update. Your latest local memory state is retained on this device."
         } else {
             val recent = messages.latest(16).asReversed()
             val savedMemories = memories.getAll().map { it.content }
