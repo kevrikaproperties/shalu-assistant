@@ -62,8 +62,10 @@ class ChatRepository(context: Context) {
     }
 
     suspend fun send(uid: String, rawText: String): ChatSendResult {
-        FirebaseAuth.getInstance().currentUser?.let { user ->
-            if (user.uid == uid) user.getIdToken(true).await()
+        runCatching {
+            FirebaseAuth.getInstance().currentUser?.let { user ->
+                if (user.uid == uid) user.getIdToken(true).await()
+            }
         }
         val text = rawText.trim()
         require(text.isNotBlank()) { "Type a message first." }
