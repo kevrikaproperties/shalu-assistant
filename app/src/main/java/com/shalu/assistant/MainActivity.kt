@@ -104,6 +104,7 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
             callRole = roles.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING) &&
                 roles.isRoleHeld(RoleManager.ROLE_CALL_SCREENING)
         }
+        runCatching { repo.syncToCloud() }
     }
 
     Scaffold(topBar = {
