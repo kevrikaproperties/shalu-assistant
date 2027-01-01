@@ -2,30 +2,43 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Firebase Authentication UID ownership is the authorization boundary.
-    // Do not require phone_number token claims; linked-provider sessions may
-    // omit that claim even when request.auth.uid is valid.
-    function isOwner(uid) {
+    function signedInAs(uid) {
       return request.auth != null && request.auth.uid == uid;
     }
 
     match /users/{uid} {
-      allow read, create, update: if isOwner(uid);
+      allow read, create, update: if signedInAs(uid);
       allow delete: if false;
-      match /reminders/{reminderId} {
-        allow read, create, update, delete: if isOwner(uid);
+
+      match /memories/{id} {
+        allow read, create, update, delete: if signedInAs(uid);
       }
-      match /mood_checkins/{entryId} {
-        allow read, create, update, delete: if isOwner(uid);
+      match /mood_checkins/{id} {
+        allow read, create, update, delete: if signedInAs(uid);
       }
-      match /chat_messages/{messageId} {
-        allow read, create, update, delete: if isOwner(uid);
+      match /reminders/{id} {
+        allow read, create, update, delete: if signedInAs(uid);
       }
-      match /memories/{memoryId} {
-        allow read, create, update, delete: if isOwner(uid);
+      match /chat_messages/{id} {
+        allow read, create, update, delete: if signedInAs(uid);
       }
-      match /leads/{leadId} {
-        allow read, create, update, delete: if isOwner(uid);
+      match /leads/{id} {
+        allow read, create, update, delete: if signedInAs(uid);
+      }
+      match /sites/{siteId} {
+        allow read, create, update, delete: if signedInAs(uid);
+        match /plots/{plotId} {
+          allow read, create, update, delete: if signedInAs(uid);
+        }
+      }
+      match /plots/{plotId} {
+        allow read, create, update, delete: if signedInAs(uid);
+      }
+      match /customers/{customerId} {
+        allow read, create, update, delete: if signedInAs(uid);
+          match /documents/{documentId} {
+            allow read, create, update, delete: if signedInAs(uid);
+          }
       }
     }
   }
