@@ -36,6 +36,8 @@ jobs:
       - name: Verify Gradle
         run: gradle --version
 
+      - name: Print Android signing fingerprints
+        run: gradle signingReport
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace
 
