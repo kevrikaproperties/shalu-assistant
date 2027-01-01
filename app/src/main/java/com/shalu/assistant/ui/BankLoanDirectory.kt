@@ -109,7 +109,7 @@ fun BankLoanDirectory() {
             }
         }
         Button(enabled = eligibleLoan > 0.0, onClick = {
-            val summary = "KEVRIKA PROPERTIES • Indicative plot-loan estimate\\nPlot price: ${inr(price)}\\nMonthly income: ${inr(income)}\\nExisting EMIs: ${inr(obligations)}\\nAssumed rate: ${annualRate}%\\nTenure: $tenureYears years\\nEstimated eligible loan: ${inr(eligibleLoan)}\\nEstimated EMI: ${inr(estimatedEmi)}\\nThis is an estimate only, not a loan sanction or guarantee."
+            val summary = "KEVRIKA PROPERTIES • Indicative plot-loan estimate\nPlot price: ${inr(price)}\nMonthly income: ${inr(income)}\nExisting EMIs: ${inr(obligations)}\nAssumed rate: ${annualRate}%\nTenure: $tenureYears years\nEstimated eligible loan: ${inr(eligibleLoan)}\nEstimated EMI: ${inr(estimatedEmi)}\nThis is an estimate only, not a loan sanction or guarantee."
             val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, summary) }
             context.startActivity(Intent.createChooser(send, "Share loan estimate"))
         }, modifier = Modifier.fillMaxWidth()) { Text("Share estimate") }
