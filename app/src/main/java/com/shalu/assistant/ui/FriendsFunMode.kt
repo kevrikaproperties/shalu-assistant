@@ -21,7 +21,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.shalu.assistant.modules.TamilEnglishVoiceController
+import com.shalu.assistant.modules.NeuralVoiceController
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 
 private val friendlyRoasts = listOf(
     "Dei {name}, un confidence-ku thaniya oru plot pottu registration panna vendiyathu pola irukku! 😂",
@@ -34,10 +36,11 @@ private val friendlyRoasts = listOf(
 @Composable
 fun FriendsFunMode() {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var friend by remember { mutableStateOf("") }
     var roast by remember { mutableStateOf("") }
     var index by remember { mutableIntStateOf(0) }
-    val voice = remember(context) { TamilEnglishVoiceController(context) }
+    val voice = remember(context) { NeuralVoiceController(context) }
     DisposableEffect(voice) { onDispose { voice.release() } }
 
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -55,7 +58,7 @@ fun FriendsFunMode() {
             if (roast.isNotBlank()) {
                 Text(roast, style = MaterialTheme.typography.bodyLarge)
                 OutlinedButton(onClick = {
-                    voice.speak(roast, roast.any { it in '\u0B80'..'\u0BFF' })
+                    scope.launch { voice.speak(roast, roast.any { it in '\u0B80'..'\u0BFF' }) }
                 }, modifier = Modifier.fillMaxWidth()) { Text("🔊 Speak roast") }
                 OutlinedButton(onClick = {
                     val send = Intent(Intent.ACTION_SEND).apply {
