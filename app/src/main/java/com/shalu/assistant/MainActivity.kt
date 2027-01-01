@@ -28,7 +28,7 @@ import com.shalu.assistant.data.ReminderEntity
 import com.shalu.assistant.data.ReminderRepository
 import com.shalu.assistant.modules.MessageLanguageHelper
 import com.shalu.assistant.modules.ServiceAccess
-import com.shalu.assistant.modules.TamilEnglishVoiceController
+import com.shalu.assistant.modules.NeuralVoiceController
 import com.shalu.assistant.modules.VoiceDialer
 import com.shalu.assistant.reminders.ReminderScheduler
 import com.shalu.assistant.ui.theme.ShaluTheme
@@ -60,7 +60,7 @@ import java.util.Date
 class MainActivity : AppCompatActivity() {
     private val authVm: AuthViewModel by viewModels { AuthViewModel.factory(this) }
     private var emailLink by mutableStateOf<String?>(null)
-    private var voice: TamilEnglishVoiceController? = null
+    private var voice: NeuralVoiceController? = null
     private var wakeSpeech: SpeechInputController? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -71,7 +71,7 @@ class MainActivity : AppCompatActivity() {
             )
         }
         emailLink = intent?.data?.toString()
-        voice = TamilEnglishVoiceController(this)
+        voice = NeuralVoiceController(this)
         setContent {
             ShaluTheme {
                 val state by authVm.state.collectAsState()
@@ -128,7 +128,7 @@ class MainActivity : AppCompatActivity() {
 }
 
 @Composable
-private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> Unit) {
+private fun PersonalHome(voice: NeuralVoiceController?, onSignOut: () -> Unit) {
     ShaluWorkspaceTabs {
         PersonalHomeContent(voice = voice, onSignOut = onSignOut)
     }
@@ -136,7 +136,7 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PersonalHomeContent(voice: TamilEnglishVoiceController?, onSignOut: () -> Unit) {
+private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val repo = remember { ReminderRepository(context) }
@@ -387,10 +387,10 @@ private fun PersonalHomeContent(voice: TamilEnglishVoiceController?, onSignOut: 
                 Section("Speak with Shalu") {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(enabled = master, onClick = {
-                            voice?.speak("வணக்கம்! இன்று உங்களுக்கு நான் எப்படி உதவ வேண்டும்?", true)
+                            scope.launch { voice?.speak("வணக்கம்! இன்று உங்களுக்கு நான் எப்படி உதவ வேண்டும்?", true) }
                         }) { Text("தமிழ் பேசு") }
                         OutlinedButton(enabled = master, onClick = {
-                            voice?.speak("Hello! How can I help you today?", false)
+                            scope.launch { voice?.speak("Hello! How can I help you today?", false) }
                         }) { Text("Speak English") }
                     }
                     Text("Basic language detection supports Tamil, Tanglish and English. It is not full AI translation or phonetic transliteration.")
