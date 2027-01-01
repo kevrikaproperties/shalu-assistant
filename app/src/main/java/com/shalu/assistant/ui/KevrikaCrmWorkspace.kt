@@ -52,20 +52,20 @@ fun KevrikaCrmWorkspace() {
     val prefs = remember { context.getSharedPreferences("kevrika_crm_v2", Context.MODE_PRIVATE) }
     var selectedSite by remember { mutableStateOf(crmSites.first()) }
     var stage by remember { mutableIntStateOf(0) }
-    var siteName by remember { mutableStateOf("") }
-    var siteLocation by remember { mutableStateOf("") }
-    var sitePrice by remember { mutableStateOf("") }
-    var totalPlots by remember { mutableStateOf("100") }
-    var plotArea by remember { mutableStateOf("") }
-    var facing by remember { mutableStateOf("") }
-    var projectNote by remember { mutableStateOf("") }
+    var siteName by remember { mutableStateOf(prefs.getString("siteName_${crmSites.first().id}", "").orEmpty()) }
+    var siteLocation by remember { mutableStateOf(prefs.getString("siteLocation_${crmSites.first().id}", "").orEmpty()) }
+    var sitePrice by remember { mutableStateOf(prefs.getString("sitePrice_${crmSites.first().id}", "").orEmpty()) }
+    var totalPlots by remember { mutableStateOf(prefs.getString("totalPlots_${crmSites.first().id}", "100").orEmpty()) }
+    var plotArea by remember { mutableStateOf(prefs.getString("plotArea_${crmSites.first().id}", "").orEmpty()) }
+    var facing by remember { mutableStateOf(prefs.getString("facing_${crmSites.first().id}", "").orEmpty()) }
+    var projectNote by remember { mutableStateOf(prefs.getString("projectNote_${crmSites.first().id}", "").orEmpty()) }
     var customer by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var plotNo by remember { mutableStateOf("1") }
     var customerStage by remember { mutableStateOf("New") }
     var note by remember { mutableStateOf("") }
-    var latitude by remember { mutableStateOf(prefs.getString("lat","").orEmpty()) }
-    var longitude by remember { mutableStateOf(prefs.getString("lng","").orEmpty()) }
+    var latitude by remember { mutableStateOf(prefs.getString("lat_${crmSites.first().id}","").orEmpty()) }
+    var longitude by remember { mutableStateOf(prefs.getString("lng_${crmSites.first().id}","").orEmpty()) }
     var photos by remember { mutableStateOf(prefs.getString("photos_${selectedSite.id}","").orEmpty().split("|").filter{it.isNotBlank()}) }
     var status by remember { mutableStateOf("Local cache ready • Cloud sync when signed in") }
     var records by remember { mutableStateOf(prefs.getStringSet("customers", emptySet())?.toList().orEmpty()) }
@@ -164,8 +164,19 @@ fun KevrikaCrmWorkspace() {
         Text("24 site slots • local-first CRM • plot pipeline", style=MaterialTheme.typography.bodySmall)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             crmSites.forEach { site ->
-                FilterChip(selectedSite.id==site.id,{selectedSite=site;photos=prefs.getString("photos_${site.id}","").orEmpty().split("|").filter{it.isNotBlank()}},
-                    label={Text(site.name)})
+                FilterChip(selectedSite.id==site.id,{
+                    selectedSite=site
+                    photos=prefs.getString("photos_${site.id}","").orEmpty().split("|").filter{it.isNotBlank()}
+                    siteName=prefs.getString("siteName_${site.id}","").orEmpty()
+                    siteLocation=prefs.getString("siteLocation_${site.id}","").orEmpty()
+                    sitePrice=prefs.getString("sitePrice_${site.id}","").orEmpty()
+                    totalPlots=prefs.getString("totalPlots_${site.id}","100").orEmpty()
+                    plotArea=prefs.getString("plotArea_${site.id}","").orEmpty()
+                    facing=prefs.getString("facing_${site.id}","").orEmpty()
+                    projectNote=prefs.getString("projectNote_${site.id}","").orEmpty()
+                    latitude=prefs.getString("lat_${site.id}","").orEmpty()
+                    longitude=prefs.getString("lng_${site.id}","").orEmpty()
+                }, label={Text(site.name)})
             }
         }
         Card(Modifier.fillMaxWidth()) {
@@ -196,6 +207,18 @@ fun KevrikaCrmWorkspace() {
                 OutlinedTextField(plotArea,{plotArea=it.filter(Char::isDigit)},label={Text("Typical plot area (sq.ft)")},modifier=Modifier.fillMaxWidth())
                 OutlinedTextField(facing,{facing=it},label={Text("Facing (e.g. East / North)")},modifier=Modifier.fillMaxWidth())
                 OutlinedTextField(projectNote,{projectNote=it},label={Text("DTCP / project note (optional)")},modifier=Modifier.fillMaxWidth())
+                OutlinedButton(onClick={
+                    prefs.edit()
+                        .putString("siteName_${selectedSite.id}",siteName)
+                        .putString("siteLocation_${selectedSite.id}",siteLocation)
+                        .putString("sitePrice_${selectedSite.id}",sitePrice)
+                        .putString("totalPlots_${selectedSite.id}",totalPlots)
+                        .putString("plotArea_${selectedSite.id}",plotArea)
+                        .putString("facing_${selectedSite.id}",facing)
+                        .putString("projectNote_${selectedSite.id}",projectNote)
+                        .apply()
+                    status="Saved ${selectedSite.name} details locally."
+                }) { Text("Save site details") }
                 val availablePlots = (1..(totalPlots.toIntOrNull()?.coerceIn(1,100) ?: 100)).filter { number ->
                     val savedStage = records.firstOrNull { it.split("|").getOrNull(2)==selectedSite.id && it.split("|").getOrNull(3)==number.toString() }?.split("|")?.getOrNull(4)
                     savedStage != "Booking" && savedStage != "Registration"
@@ -250,7 +273,7 @@ fun KevrikaCrmWorkspace() {
                 OutlinedTextField(longitude,{longitude=it},label={Text("Longitude")},modifier=Modifier.fillMaxWidth())
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     Button(enabled=latitude.toDoubleOrNull()!=null && longitude.toDoubleOrNull()!=null,onClick={
-                        prefs.edit().putString("lat",latitude).putString("lng",longitude).apply()
+                        prefs.edit().putString("lat_${selectedSite.id}",latitude).putString("lng_${selectedSite.id}",longitude).apply()
                         val i=Intent(Intent.ACTION_VIEW,Uri.parse("https://www.google.com/maps?q=$latitude,$longitude"));context.startActivity(i)
                     }){Text("Open in Maps")}
                     OutlinedButton(enabled=latitude.isNotBlank()&&longitude.isNotBlank(),onClick={
