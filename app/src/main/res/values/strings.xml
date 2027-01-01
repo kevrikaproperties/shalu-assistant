@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_service_description">Optional SHALU control to lock the device screen when you explicitly request it. It cannot unlock the device or read screen content.</string>
+</resources>
