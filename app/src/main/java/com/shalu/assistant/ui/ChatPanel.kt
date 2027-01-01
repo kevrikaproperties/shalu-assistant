@@ -57,7 +57,11 @@ fun ChatPanel(userId:String){
  var conversationMode by remember{mutableStateOf(ShaluConversationMode.JUST_US)}
  val messagesFlow=remember(conversationMode){repository.observeMessages(conversationMode)}
  val messages by messagesFlow.collectAsState(initial=emptyList())
- val memories by repository.observeMemories().collectAsState(initial=emptyList())
+ val memoriesFlow=remember(conversationMode){
+  if(conversationMode==ShaluConversationMode.JUST_US) repository.observeMemories()
+  else kotlinx.coroutines.flow.flowOf(emptyList())
+ }
+ val memories by memoriesFlow.collectAsState(initial=emptyList())
  val speech=remember(context){SpeechInputController(context)}
  val microphonePermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->
   if(granted) speech?.start(speechLanguage,
