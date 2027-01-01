@@ -14,11 +14,11 @@ class SpeechInputController(context: Context) {
     fun start(
         languageTag: String,
         onResult: (String) -> Unit,
-        onError: (String) -> Unit,
+        onFailure: (String) -> Unit,
         onListening: (Boolean) -> Unit
     ) {
         if (!SpeechRecognizer.isRecognitionAvailable(appContext)) {
-            onError("Speech recognition is not available on this device.")
+            onFailure("Speech recognition is not available on this device.")
             return
         }
         recognizer.setRecognitionListener(object : RecognitionListener {
@@ -29,13 +29,13 @@ class SpeechInputController(context: Context) {
             override fun onEndOfSpeech() { onListening(false) }
             override fun onError(error: Int) {
                 onListening(false)
-                onError(errorMessage(error))
+                onFailure(errorMessage(error))
             }
             override fun onResults(results: Bundle?) {
                 onListening(false)
                 val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     ?.firstOrNull().orEmpty()
-                if (text.isNotBlank()) onResult(text) else onError("I couldn't hear any words. Try again.")
+                if (text.isNotBlank()) onResult(text) else onFailure("I couldn't hear any words. Try again.")
             }
             override fun onPartialResults(partialResults: Bundle?) = Unit
             override fun onEvent(eventType: Int, params: Bundle?) = Unit
@@ -51,7 +51,7 @@ class SpeechInputController(context: Context) {
             recognizer.startListening(intent)
         } catch (error: Exception) {
             onListening(false)
-            onError(error.localizedMessage ?: "Could not start speech recognition.")
+            onFailure(error.localizedMessage ?: "Could not start speech recognition.")
         }
     }
 
