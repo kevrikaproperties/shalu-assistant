@@ -3,6 +3,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -41,7 +43,7 @@ import java.net.URLEncoder
  var blocked by remember{mutableStateOf(ShaluModulePrefs.blockedPackages(c).joinToString(","))}
  var msg by remember{mutableStateOf("Android controls device authentication and background permissions.")}
  fun set(k:String,v:Boolean)=ShaluModulePrefs.setEnabled(c,k,v)
- Section("Master Control • All modules"){
+ AdvancedSection("Master Control • All modules"){
   ModuleSwitch("Call management announcements",call){call=it;set("call_management",it)}
   ModuleSwitch("WhatsApp notification screening",wa){wa=it;set("whatsapp_screening",it)}
   ModuleSwitch("Notification read-aloud",notice){notice=it;set("notification_read_aloud",it)}
@@ -103,7 +105,7 @@ import java.net.URLEncoder
   Card{Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
    Text("Follow-up queue",style=MaterialTheme.typography.titleMedium)
    if(leads.isEmpty())Text("No leads yet.")
-   leads.takeLast(20).forEach{r->val p=r.split("|");Text("${p.getOrNull(0).orEmpty()} • ${p.getOrNull(1).orEmpty()}");Text("Follow-up: ${p.getOrNull(3).orEmpty()} • Plot ${p.getOrNull(4).orEmpty()}");OutlinedButton(onClick{dial=p.getOrNull(1).orEmpty()}){Text("Prepare follow-up call")};Divider()}
+   leads.takeLast(20).forEach{r->val p=r.split("|");Text("${p.getOrNull(0).orEmpty()} • ${p.getOrNull(1).orEmpty()}");Text("Follow-up: ${p.getOrNull(3).orEmpty()} • Plot ${p.getOrNull(4).orEmpty()}");OutlinedButton(onClick = {dial=p.getOrNull(1).orEmpty()}){Text("Prepare follow-up call")};Divider()}
   }}
  }
  if(dial!=null)AlertDialog(onDismissRequest{dial=null},title={Text("Confirm follow-up call")},text={Text("SHALU opens the dialler. You must tap Call yourself.")},confirmButton={TextButton(onClick{val n=dial.orEmpty();dial=null;c.startActivity(Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+Uri.encode(n))))}){Text("Open dialler")}},dismissButton={TextButton(onClick{dial=null}){Text("Cancel")}})
@@ -115,7 +117,7 @@ import java.net.URLEncoder
  var contact by remember{mutableStateOf(c.getSharedPreferences("shalu_booking",0).getString("contact","").orEmpty())}
  var confirm by remember{mutableStateOf(false)};var status by remember{mutableStateOf("Compare options; SHALU never pays or checks out automatically.")}
  val cats=listOf("Flights","Buses","Movies","Hotels","Shopping")
- Section("Shopping & booking assistant"){
+ AdvancedSection("Shopping & booking assistant"){
   Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){cats.forEach{FilterChip(category==it,{category=it},{Text(it)})}}
   OutlinedTextField(query,{query=it},label={Text("Search or compare")},modifier=Modifier.fillMaxWidth())
   OutlinedTextField(address,{address=it},label={Text("Saved address (this device)")},modifier=Modifier.fillMaxWidth())
@@ -126,4 +128,14 @@ import java.net.URLEncoder
   Text(status,style=MaterialTheme.typography.bodySmall)
  }
  if(confirm)AlertDialog(onDismissRequest{confirm=false},title={Text("Explicit checkout confirmation")},text={Text("SHALU will not enter payment details, submit a booking or pay. Review the provider, total price, dates and cancellation policy. You complete payment yourself on the provider's secure page.")},confirmButton={TextButton(onClick{confirm=false;val q=URLEncoder.encode("$category $query official booking","UTF-8");c.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://www.google.com/search?q=$q")))}){Text("Confirm & open provider search")}},dismissButton={TextButton(onClick{confirm=false}){Text("Cancel")}})
+}
+
+@Composable
+private fun AdvancedSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+ Card(Modifier.fillMaxWidth()) {
+  Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = {
+   Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+   content()
+  })
+ }
 }

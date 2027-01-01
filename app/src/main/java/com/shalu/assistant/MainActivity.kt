@@ -88,9 +88,16 @@ class MainActivity : AppCompatActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> Unit) {
+    ShaluWorkspaceTabs {
+        PersonalHomeContent(voice = voice, onSignOut = onSignOut)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PersonalHomeContent(voice: TamilEnglishVoiceController?, onSignOut: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val repo = remember { ReminderRepository(context) }
@@ -330,6 +337,10 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
                     }
                     Text("Basic language detection supports Tamil, Tanglish and English. It is not full AI translation or phonetic transliteration.")
                 }
+            }
+            item {
+                MasterControlDashboard()
+                BookingAssistantSection()
             }
             item {
                 Section("Android permission & service status") {
