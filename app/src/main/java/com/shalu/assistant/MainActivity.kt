@@ -29,6 +29,8 @@ import com.shalu.assistant.modules.TamilEnglishVoiceController
 import com.shalu.assistant.reminders.ReminderScheduler
 import com.shalu.assistant.ui.auth.LoginScreen
 import com.shalu.assistant.ui.auth.OtpScreen
+import com.shalu.assistant.ui.ChatPanel
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
@@ -131,6 +133,11 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
                 Section("Vanakkam! ❤️") {
                     Text("Your personal space for Tamil, Tanglish & English.")
                     Text("Daily reminders, gentle check-ins and privacy-first Android controls.")
+                }
+            }
+            item {
+                Section("AI conversation • SHALU") {
+                    ChatPanel(userId = FirebaseAuth.getInstance().currentUser?.uid.orEmpty())
                 }
             }
             item {
