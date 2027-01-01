@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "946743024763",
+    "project_id": "shalu-personal",
+    "storage_bucket": "shalu-personal.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:946743024763:android:ab67f48fbfb618b70696de",
+        "android_client_info": {
+          "package_name": "com.shalu.assistant"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBy_62dPuL0K5dPHVeiEHXB1qcI5nkWJ30"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
