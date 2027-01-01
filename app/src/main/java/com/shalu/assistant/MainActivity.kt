@@ -38,6 +38,7 @@ import com.shalu.assistant.ui.ChatPanel
 import com.shalu.assistant.ui.ShaluWorkspaceTabs
 import com.shalu.assistant.ui.MasterControlDashboard
 import com.shalu.assistant.ui.BookingAssistantSection
+import com.shalu.assistant.ui.BankLoanDirectory
 import com.shalu.assistant.ui.EnglishMessageTranslator
 import com.shalu.assistant.modules.SpeechInputController
 import com.shalu.assistant.data.ChatRepository
@@ -393,6 +394,7 @@ private fun PersonalHomeContent(voice: TamilEnglishVoiceController?, onSignOut: 
             item {
                 MasterControlDashboard()
                 BookingAssistantSection()
+                item { Section("Bank Loan Directory & Eligibility") { BankLoanDirectory() } }
             }
             item {
                 Section("Android permission & service status") {
