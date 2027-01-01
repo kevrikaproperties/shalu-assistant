@@ -213,12 +213,12 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
                         val repeats = dailyRepeat
                         scope.launch {
                             val id = repo.add(savedTitle, due, mood, repeats)
-                            ReminderScheduler.schedule(context, id, savedTitle, due, repeats)
+                            val exactAlarm = ReminderScheduler.schedule(context, id, savedTitle, due, repeats)
                             val syncResult = runCatching { repo.syncToCloud() }
                             title = ""
                             status = syncResult.exceptionOrNull()?.let { error ->
                                 "Reminder saved locally; cloud sync failed: ${error.localizedMessage ?: "Unknown error"}"
-                            } ?: if (repeats) "Daily reminder scheduled on this device." else "Reminder scheduled on this device."
+                            } ?: (if (repeats) "Daily reminder scheduled" else "Reminder scheduled") + if (exactAlarm) " with exact timing." else " in approximate mode (allow exact alarms for precise timing)."
                             dailyRepeat = false
                         }
                     }) { Text("Schedule reminder") }
@@ -338,11 +338,12 @@ private fun PersonalHome(voice: TamilEnglishVoiceController?, onSignOut: () -> U
                             notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                         }) { Text("Grant notification permission") }
                     }
-                    Text("Exact alarm access: " + if (exactAlarmAllowed) "Granted / not required" else "Not granted — reminders may be delayed")
+                    Text("Exact alarm access: " + if (exactAlarmAllowed) "Allowed — precise reminders available" else "Not allowed — Android will use approximate reminders")
                     if (Build.VERSION.SDK_INT >= 31 && !exactAlarmAllowed) {
                         OutlinedButton(onClick = {
                             exactAlarmSettings.launch(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))
                         }) { Text("Allow exact alarms") }
+                        Text("Android may deny exact alarms by default. SHALU still schedules an inexact reminder until access is granted.", style = MaterialTheme.typography.bodySmall)
                     }
                     Text("Call screening role: " + if (callRole) "Granted" else "Not granted")
                     Button(onClick = {
