@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.shalu.assistant.modules.GeminiChatEngine
+import com.shalu.assistant.ui.NeuralVoiceSettingsCard
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
@@ -130,6 +131,7 @@ fun ShaluWorkspaceTabs(personalContent: @Composable () -> Unit) {
                     Text("A warm Tamil, Tanglish and English companion.")
                     CompanionCallEntry()
                     B1CompanionPanel()
+                    NeuralVoiceSettingsCard()
                     VoiceControlSuite(onNavigate = { requested ->
                         destination = when (requested.trim().lowercase()) {
                             "today", "home" -> 0

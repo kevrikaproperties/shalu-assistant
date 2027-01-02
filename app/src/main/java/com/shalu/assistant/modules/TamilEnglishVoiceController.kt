@@ -20,7 +20,7 @@ class TamilEnglishVoiceController(context:Context):TextToSpeech.OnInitListener{
   if(ready){
    engine?.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-   engine?.setPitch(1.04f);engine?.setSpeechRate(0.94f)
+   engine?.setPitch(0.98f);engine?.setSpeechRate(0.88f)
   }
  }
  fun speak(text:String,tamil:Boolean=false){
