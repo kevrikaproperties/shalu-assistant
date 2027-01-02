@@ -46,45 +46,40 @@ import java.net.URLEncoder
 @Composable
 fun ShaluWorkspaceTabs(personalContent: @Composable () -> Unit) {
     var destination by remember { mutableIntStateOf(0) }
-    val labels = listOf("Today", "Chat", "Tools", "Daily", "Companion", "Office", "Loans", "Settings")
+    var moreExpanded by remember { mutableStateOf(false) }
+    val labels = listOf("Today", "Chat", "Explore", "Daily", "Companion", "Office", "Loans", "Settings")
     val glyphs = listOf("⌂", "♡", "✦", "✓", "☺", "▦", "⌂", "⚙")
-    Row(
+    val primary = listOf(0, 1, 2, 3, 4)
+    val background = Brush.verticalGradient(listOf(Color(0xFFFFEAF2), Color(0xFFFFF7FA), Color(0xFFF9F1F7)))
+    Column(
         Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFFFFF0F5), Color(0xFFFFFBFD), Color(0xFFF8F3FC))))
-            .statusBarsPadding().navigationBarsPadding().imePadding()
+            .background(background)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .imePadding()
     ) {
-        NavigationRail(
-            containerColor = Color(0xFFFFF8FB),
-            contentColor = Color(0xFF8F456B),
-            header = { Text("S", modifier = Modifier.padding(vertical = 12.dp), style = MaterialTheme.typography.titleLarge, color = Color(0xFFCB668C)) }
-        ) {
-            labels.forEachIndexed { index, label ->
-                NavigationRailItem(
-                    selected = destination == index,
-                    onClick = { destination = index },
-                    icon = { Text(glyphs[index], style = MaterialTheme.typography.titleLarge) },
-                    label = { Text(label, style = MaterialTheme.typography.labelSmall) },
-                    alwaysShowLabel = false
-                )
-            }
-        }
-        Box(Modifier.weight(1f).fillMaxHeight()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
             when (destination) {
                 0 -> personalContent()
                 1 -> Column(Modifier.fillMaxSize().padding(12.dp)) {
-                    Text("SHALU • Just Us", style = MaterialTheme.typography.headlineSmall, color = Color(0xFF91486D))
+                    Text("SHALU • Personal", style = MaterialTheme.typography.headlineSmall, color = Color(0xFF91486D))
                     ChatPanel(userId = FirebaseAuth.getInstance().currentUser?.uid.orEmpty())
                 }
                 2 -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Text("Explore & Tools", style = MaterialTheme.typography.headlineSmall, color = Color(0xFF91486D))
+                    Text("Explore", style = MaterialTheme.typography.headlineSmall, color = Color(0xFF91486D))
                     LazyVerticalGrid(GridCells.Fixed(2), modifier = Modifier.fillMaxWidth().height(250.dp), userScrollEnabled = false, verticalArrangement = Arrangement.spacedBy(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(listOf("Translator", "Message Helper", "Vision / Docs", "Audio Summary")) { item ->
-                            Card(colors = CardDefaults.cardColors(containerColor = when(item) {
-                                "Translator" -> Color(0xFFECE5FA)
-                                "Message Helper" -> Color(0xFFFFE8DE)
-                                "Vision / Docs" -> Color(0xFFE4F2E8)
-                                else -> Color(0xFFE3EFFB)
-                            })) { Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) { Text(item, color = Color(0xFF493B48), fontWeight = FontWeight.SemiBold) } }
+                        items(listOf("Lists and debates", "Food and drink", "Personality traits", "Travel and vacation")) { item ->
+                            Card(
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+                                colors = CardDefaults.cardColors(containerColor = when(item) {
+                                    "Lists and debates" -> Color(0xFFECE5FA)
+                                    "Food and drink" -> Color(0xFFFFE8DE)
+                                    "Personality traits" -> Color(0xFFE4F2E8)
+                                    else -> Color(0xFFFFEFCF)
+                                })
+                            ) { Box(Modifier.fillMaxWidth().height(116.dp).padding(14.dp), contentAlignment = Alignment.Center) {
+                                Text(item, color = Color(0xFF493B48), fontWeight = FontWeight.SemiBold)
+                            } }
                         }
                     }
                     EnglishMessageTranslator()
@@ -93,20 +88,20 @@ fun ShaluWorkspaceTabs(personalContent: @Composable () -> Unit) {
                     FriendsFunMode()
                 }
                 3 -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Our List • Daily", style = MaterialTheme.typography.headlineSmall, color = Color(0xFF91486D))
+                    Text("Our List", style = MaterialTheme.typography.headlineSmall, color = Color(0xFF91486D))
                     var selected by remember { mutableIntStateOf(0) }
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                         listOf("To do", "Completed").forEachIndexed { i, label ->
                             SegmentedButton(selected = selected == i, onClick = { selected = i }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(label) }
                         }
                     }
-                    Text(if (selected == 0) "Your active reminders, daily care and priorities are shown on Today." else "Completed items stay in your personal reminder history.")
-                    Card(colors = CardDefaults.cardColors(containerColor = Color.White)) { Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Care routines", style = MaterialTheme.typography.titleMedium)
-                        Text("Morning check-in  •  Hydration  •  Stretch break  •  Wind-down")
-                        LinearProgressIndicator(progress = { 0.35f }, modifier = Modifier.fillMaxWidth())
-                    } }
-                    Text("Calendar and location reminders are available through Android reminder permissions and device settings.")
+                    Card(shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Care routines", style = MaterialTheme.typography.titleMedium)
+                            Text("Morning check-in • Hydration • Stretch break • Wind-down")
+                            LinearProgressIndicator(progress = { 0.35f }, modifier = Modifier.fillMaxWidth())
+                        }
+                    }
                     B1DailyPanel()
                     B2FoodDietCoachCard()
                 }
@@ -135,6 +130,38 @@ fun ShaluWorkspaceTabs(personalContent: @Composable () -> Unit) {
                 else -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Settings & Control", style = MaterialTheme.typography.headlineSmall, color = Color(0xFF91486D))
                     MasterControlDashboard()
+                }
+            }
+        }
+        NavigationBar(
+            containerColor = Color(0xFFFFFBFD),
+            contentColor = Color(0xFF80536A),
+            tonalElevation = 8.dp
+        ) {
+            primary.forEach { index ->
+                NavigationBarItem(
+                    selected = destination == index,
+                    onClick = { destination = index },
+                    icon = { Text(glyphs[index], style = MaterialTheme.typography.titleLarge) },
+                    label = { Text(labels[index], style = MaterialTheme.typography.labelSmall, maxLines = 1) },
+                    alwaysShowLabel = true
+                )
+            }
+            Box {
+                NavigationBarItem(
+                    selected = destination in 5..7,
+                    onClick = { moreExpanded = true },
+                    icon = { Text("•••", style = MaterialTheme.typography.titleMedium) },
+                    label = { Text("More", style = MaterialTheme.typography.labelSmall) },
+                    alwaysShowLabel = true
+                )
+                DropdownMenu(expanded = moreExpanded, onDismissRequest = { moreExpanded = false }) {
+                    listOf(5, 6, 7).forEach { index ->
+                        DropdownMenuItem(
+                            text = { Text(labels[index]) },
+                            onClick = { destination = index; moreExpanded = false }
+                        )
+                    }
                 }
             }
         }
