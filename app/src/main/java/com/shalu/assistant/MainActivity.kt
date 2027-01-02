@@ -36,6 +36,7 @@ import com.shalu.assistant.modules.ServiceAccess
 import com.shalu.assistant.modules.NeuralVoiceController
 import com.shalu.assistant.modules.VoiceDialer
 import com.shalu.assistant.reminders.ReminderScheduler
+import com.shalu.assistant.ui.B1Appearance
 import com.shalu.assistant.ui.theme.ShaluTheme
 import com.shalu.assistant.ui.auth.LoginScreen
 import com.shalu.assistant.ui.auth.OtpScreen
@@ -71,6 +72,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        B1Appearance.load(this)
         if (BuildConfig.DEBUG) {
             Firebase.appCheck.installAppCheckProviderFactory(
                 DebugAppCheckProviderFactory.getInstance()
