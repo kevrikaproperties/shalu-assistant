@@ -34,6 +34,12 @@ service cloud.firestore {
       match /private_personal_chat/{messageId} {
         allow read, create, update, delete: if signedInAs(uid);
       }
+      match /office_crm/{workspaceId}/chat_messages/{messageId} {
+        allow read, create, update, delete: if signedInAs(uid);
+      }
+      match /office_crm/{documentId} {
+        allow read, create, update, delete: if signedInAs(uid);
+      }
       match /sites/{siteId} {
         allow read, create, update, delete: if signedInAs(uid);
         match /photos/{photoId} {

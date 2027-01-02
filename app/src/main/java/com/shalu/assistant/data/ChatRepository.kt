@@ -120,10 +120,11 @@ class ChatRepository(context:Context){
  }
 
  private suspend fun saveMessage(uid:String,message:ChatMessageEntity,mode:ShaluConversationMode):String?=try{
-  val collection=if(mode==ShaluConversationMode.WORK) "chat_messages" else "private_personal_chat"
-  firestore.collection("users").document(uid).collection(collection).document(message.id).set(mapOf(
-   "role" to message.role,"text" to message.text,"createdAtMillis" to message.createdAtMillis,"mode" to mode.name
-  )).await()
+  val userDoc=firestore.collection("users").document(uid)
+  val target=if(mode==ShaluConversationMode.WORK)
+   userDoc.collection("office_crm").document("workspace").collection("chat_messages").document(message.id)
+  else userDoc.collection("private_personal_chat").document(message.id)
+  target.set(mapOf("role" to message.role,"text" to message.text,"createdAtMillis" to message.createdAtMillis,"mode" to mode.name)).await()
   null
  }catch(_:Exception){"Offline Saved • message kept in this mode's separate local storage; cloud sync will retry."}
 }

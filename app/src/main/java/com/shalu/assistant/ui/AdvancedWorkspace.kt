@@ -8,6 +8,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.shalu.assistant.modules.GeminiChatEngine
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -40,50 +43,85 @@ import com.shalu.assistant.reminders.ReminderScheduler
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.net.URLEncoder
-@Composable fun ShaluWorkspaceTabs(personalContent: @Composable () -> Unit){
- var mode by remember{mutableIntStateOf(0)}
- var destination by remember{mutableIntStateOf(0)}
- Column(Modifier.fillMaxSize().imePadding()){
-  if(destination==0){
-   TabRow(selectedTabIndex=mode){
-    Tab(selected=mode==0,onClick={mode=0},text={Text("Personal Home")})
-    Tab(selected=mode==1,onClick={mode=1},text={Text("Kevrika CRM")})
-   }
-   if(mode==0)personalContent() else KevrikaCrmWorkspace()
-  } else if(destination==1) {
-   Column(Modifier.fillMaxSize().padding(12.dp)) {
-    Text("SHALU Chat",style=MaterialTheme.typography.headlineSmall)
-    ChatPanel(userId=FirebaseAuth.getInstance().currentUser?.uid.orEmpty())
-   }
-  } else if(destination==2) {
-   Column(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
-    Text("Tasks & Swipes",style=MaterialTheme.typography.headlineSmall)
-    Text("Swipe through your day",style=MaterialTheme.typography.titleMedium)
-    val cards = listOf("💗 Mood check-in","💌 Memories","⏰ Reminders","✨ Daily intentions")
-    val pagerState = rememberPagerState(pageCount = { cards.size })
-    HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth().weight(1f), pageSpacing = 14.dp) { page ->
-     Card(Modifier.fillMaxWidth().padding(vertical = 12.dp).height(190.dp)) {
-      Box(Modifier.fillMaxSize().padding(20.dp), contentAlignment = Alignment.Center) {
-       Text(cards[page], style = MaterialTheme.typography.headlineSmall)
-      }
-     }
+@Composable
+fun ShaluWorkspaceTabs(personalContent: @Composable () -> Unit) {
+    var destination by remember { mutableIntStateOf(0) }
+    val labels = listOf("Today", "Chat", "Tools", "Daily", "Companion", "Office", "Loans", "Settings")
+    val glyphs = listOf("⌂", "♡", "✦", "✓", "☺", "▦", "⌂", "⚙")
+    Row(
+        Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xFFFFF0F5), Color(0xFFFFFBFD), Color(0xFFF8F3FC))))
+            .statusBarsPadding().navigationBarsPadding().imePadding()
+    ) {
+        NavigationRail(
+            containerColor = Color(0xFFFFF8FB),
+            contentColor = Color(0xFF8F456B),
+            header = { Text("S", modifier = Modifier.padding(vertical = 12.dp), style = MaterialTheme.typography.titleLarge, color = Color(0xFFCB668C)) }
+        ) {
+            labels.forEachIndexed { index, label ->
+                NavigationRailItem(
+                    selected = destination == index,
+                    onClick = { destination = index },
+                    icon = { Text(glyphs[index], style = MaterialTheme.typography.titleLarge) },
+                    label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                    alwaysShowLabel = false
+                )
+            }
+        }
+        Box(Modifier.weight(1f).fillMaxHeight()) {
+            when (destination) {
+                0 -> personalContent()
+                1 -> Column(Modifier.fillMaxSize().padding(12.dp)) {
+                    Text("SHALU • Just Us", style = MaterialTheme.typography.headlineSmall, color = Color(0xFF91486D))
+                    ChatPanel(userId = FirebaseAuth.getInstance().currentUser?.uid.orEmpty())
+                }
+                2 -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text("Explore & Tools", style = MaterialTheme.typography.headlineSmall, color = Color(0xFF91486D))
+                    LazyVerticalGrid(GridCells.Fixed(2), modifier = Modifier.fillMaxWidth().height(250.dp), userScrollEnabled = false, verticalArrangement = Arrangement.spacedBy(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(listOf("Translator", "Message Helper", "Vision / Docs", "Audio Summary")) { item ->
+                            Card(colors = CardDefaults.cardColors(containerColor = when(item) {
+                                "Translator" -> Color(0xFFECE5FA)
+                                "Message Helper" -> Color(0xFFFFE8DE)
+                                "Vision / Docs" -> Color(0xFFE4F2E8)
+                                else -> Color(0xFFE3EFFB)
+                            })) { Box(Modifier.fillMaxWidth().padding(18.dp), contentAlignment = Alignment.Center) { Text(item, color = Color(0xFF493B48), fontWeight = FontWeight.SemiBold) } }
+                        }
+                    }
+                    EnglishMessageTranslator()
+                    BookingAssistantSection()
+                    FriendsFunMode()
+                }
+                3 -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Our List • Daily", style = MaterialTheme.typography.headlineSmall, color = Color(0xFF91486D))
+                    var selected by remember { mutableIntStateOf(0) }
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        listOf("To do", "Completed").forEachIndexed { i, label ->
+                            SegmentedButton(selected = selected == i, onClick = { selected = i }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(label) }
+                        }
+                    }
+                    Text(if (selected == 0) "Your active reminders, daily care and priorities are shown on Today." else "Completed items stay in your personal reminder history.")
+                    Card(colors = CardDefaults.cardColors(containerColor = Color.White)) { Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Care routines", style = MaterialTheme.typography.titleMedium)
+                        Text("Morning check-in  •  Hydration  •  Stretch break  •  Wind-down")
+                        LinearProgressIndicator(progress = { 0.35f }, modifier = Modifier.fillMaxWidth())
+                    } }
+                    Text("Calendar and location reminders are available through Android reminder permissions and device settings.")
+                }
+                4 -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text("Your Companion", style = MaterialTheme.typography.headlineSmall, color = Color(0xFF91486D))
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { ShaluAvatar("wave", Modifier.size(180.dp)) }
+                    Text("A warm Tamil, Tanglish and English companion.")
+                    CompanionCallEntry()
+                }
+                5 -> KevrikaCrmWorkspace()
+                6 -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) { BankLoanDirectory() }
+                else -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Settings & Control", style = MaterialTheme.typography.headlineSmall, color = Color(0xFF91486D))
+                    MasterControlDashboard()
+                }
+            }
+        }
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-     cards.indices.forEach { index ->
-      Text(if (pagerState.currentPage == index) "♥" else "♡", modifier = Modifier.padding(horizontal = 5.dp),
-       color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge)
-     }
-    }
-    Text("Your existing mood, memory and reminder tools remain available in Personal Home.")
-   }
-  } else if(destination==3) KevrikaCrmWorkspace()
-  else MasterControlDashboard()
-  NavigationBar {
-   listOf("🏠 Home","💬 Chat","💗 Tasks","🏡 CRM","⚙️ Controls").forEachIndexed { index,label ->
-    NavigationBarItem(selected=destination==index,onClick={destination=index;if(index==0)mode=0},icon={Text(label.substringBefore(" "))},label={Text(label.substringAfter(" "))})
-   }
-  }
- }
 }
 @Composable fun MasterControlDashboard(){
  val c=LocalContext.current

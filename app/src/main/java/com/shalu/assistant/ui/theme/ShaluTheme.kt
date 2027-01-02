@@ -13,15 +13,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val ShaluColors = lightColorScheme(
-    primary = Color(0xFFB85D87), onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFF7DCE8), onPrimaryContainer = Color(0xFF54243B),
-    secondary = Color(0xFF8172B5), onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFE9E2F8), onSecondaryContainer = Color(0xFF352B5A),
-    tertiary = Color(0xFFB78B63), onTertiary = Color(0xFFFFFFFF),
-    background = Color(0xFFFFF9F3), onBackground = Color(0xFF352C32),
-    surface = Color(0xFFFFFCFA), onSurface = Color(0xFF352C32),
-    surfaceVariant = Color(0xFFF4EAF0), onSurfaceVariant = Color(0xFF665963),
-    outline = Color(0xFFD8C5D0), error = Color(0xFFB3261E)
+    primary = Color(0xFFE86F91), onPrimary = Color.White,
+    primaryContainer = Color(0xFFFFDCE7), onPrimaryContainer = Color(0xFF54243B),
+    secondary = Color(0xFF8B79C5), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFECE5FA), onSecondaryContainer = Color(0xFF352B5A),
+    tertiary = Color(0xFFE5A17F), onTertiary = Color(0xFF40251C),
+    background = Color(0xFFFFF5F8), onBackground = Color(0xFF302832),
+    surface = Color(0xFFFFFEFF), onSurface = Color(0xFF302832),
+    surfaceVariant = Color(0xFFF5EAF0), onSurfaceVariant = Color(0xFF62545D),
+    outline = Color(0xFFE7CAD7), error = Color(0xFFB3261E)
 )
 
 @Composable
@@ -35,15 +35,7 @@ fun ShaluTheme(content: @Composable () -> Unit) {
         bodyMedium = base.bodyMedium.copy(fontFamily = FontFamily.SansSerif, fontSize = 14.sp, lineHeight = 22.sp),
         bodySmall = base.bodySmall.copy(fontFamily = FontFamily.SansSerif, fontSize = 12.sp, lineHeight = 18.sp)
     )
-    MaterialTheme(
-        colorScheme = ShaluColors,
-        typography = typography,
-        shapes = Shapes(
-            small = RoundedCornerShape(14.dp),
-            medium = RoundedCornerShape(20.dp),
-            large = RoundedCornerShape(26.dp),
-            extraLarge = RoundedCornerShape(30.dp)
-        ),
-        content = content
-    )
+    MaterialTheme(colorScheme = ShaluColors, typography = typography,
+        shapes = Shapes(small = RoundedCornerShape(16.dp), medium = RoundedCornerShape(20.dp),
+            large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(30.dp)), content = content)
 }
