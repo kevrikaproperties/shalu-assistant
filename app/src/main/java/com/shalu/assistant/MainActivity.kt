@@ -140,56 +140,123 @@ private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> 
     val repo = remember { ReminderRepository(context) }
     val reminders by repo.observe().collectAsState(initial = emptyList())
     val active = reminders.filter { !it.completed }.sortedBy { it.dueAtMillis }
-    Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Column {
-                Text("Today", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
-                Text("Let’s grow together • SHALU Personal", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary)
-            }
-            TextButton(onClick = onSignOut) { Text("Sign out") }
-        }
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(26.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-        ) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
-                    Box(Modifier.size(172.dp).background(
-                        androidx.compose.ui.graphics.Brush.sweepGradient(listOf(Color(0xFFFF8DAA), Color(0xFFFFD5E1), Color(0xFFE6B9E8), Color(0xFFFF8DAA))),
-                        androidx.compose.foundation.shape.CircleShape
-                    ).padding(6.dp).background(MaterialTheme.colorScheme.surface, androidx.compose.foundation.shape.CircleShape).padding(5.dp)) {
-                        com.shalu.assistant.ui.ShaluAvatar("today", Modifier.fillMaxSize())
-                    }
+        item {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            ) {
+                Column {
+                    Text("Today", style = MaterialTheme.typography.headlineMedium, color = Color(0xFF91486D))
+                    Text("Let's grow together • SHALU Personal", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
                 }
-                Text("Vanakkam! ❤️", style = MaterialTheme.typography.titleLarge)
-                Text("I’m here with you. What shall we do today?", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Open the Chat tab below to talk with me.", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                TextButton(onClick = onSignOut) { Text("Sign out") }
             }
         }
-        Card(shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Today at a glance", style = MaterialTheme.typography.titleLarge)
-                Text("${active.size} active reminders")
-                if (active.isEmpty()) Text("No pending reminders. Take today at your own pace.")
-                else active.take(3).forEach { item ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(item.title, style = MaterialTheme.typography.titleSmall)
-                            Text(DateFormat.getDateTimeInstance().format(Date(item.dueAtMillis)), style = MaterialTheme.typography.bodySmall)
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE5EF)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
+                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        Box(
+                            Modifier.size(158.dp)
+                                .background(
+                                    androidx.compose.ui.graphics.Brush.sweepGradient(
+                                        listOf(Color(0xFFFF7298), Color(0xFFFFC3D4), Color(0xFFBFA6E8), Color(0xFFFF7298))
+                                    ),
+                                    androidx.compose.foundation.shape.CircleShape
+                                ).padding(6.dp)
+                                .background(Color(0xFFFFF8FB), androidx.compose.foundation.shape.CircleShape)
+                                .padding(5.dp)
+                        ) {
+                            com.shalu.assistant.ui.ShaluAvatar("today", Modifier.fillMaxSize(), "Original SHALU portrait")
                         }
-                        Text("♡", color = MaterialTheme.colorScheme.primary)
+                    }
+                    Text("Vanakkam! ❤️", style = MaterialTheme.typography.titleLarge, color = Color(0xFF85415F))
+                    Text("I'm here with you. What shall we do today?", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF604B58))
+                    Button(
+                        onClick = { /* Chat is opened from the dedicated bottom tab. */ },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+                    ) {
+                        Text("♡  A little time together")
+                    }
+                    Text("Tap Chat below to talk with SHALU", style = MaterialTheme.typography.labelSmall, color = Color(0xFF91486D))
+                }
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("Today at a glance", style = MaterialTheme.typography.titleMedium, color = Color(0xFF75445D))
+                Text("${active.size} pending", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Card(
+                    modifier = Modifier.weight(1f),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFF0E9FB))
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("💧", style = MaterialTheme.typography.titleLarge)
+                        Text("Water break", style = MaterialTheme.typography.titleSmall, color = Color(0xFF57456D))
+                        Text("Stay hydrated", style = MaterialTheme.typography.bodySmall, color = Color(0xFF655B6D))
+                    }
+                }
+                Card(
+                    modifier = Modifier.weight(1f),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F3E9))
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("🌿", style = MaterialTheme.typography.titleLarge)
+                        Text("Small steps", style = MaterialTheme.typography.titleSmall, color = Color(0xFF45634A))
+                        Text("One thing at a time", style = MaterialTheme.typography.bodySmall, color = Color(0xFF536B57))
                     }
                 }
             }
         }
-        Card(shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("A little care for today", style = MaterialTheme.typography.titleMedium)
-                Text("Drink some water, take a breath, and choose one small thing that matters.")
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Your reminders", style = MaterialTheme.typography.titleMedium, color = Color(0xFF75445D))
+                    if (active.isEmpty()) {
+                        Text("No pending reminders. Take today at your own pace.", style = MaterialTheme.typography.bodyMedium)
+                    } else {
+                        active.take(4).forEach { item ->
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.title, style = MaterialTheme.typography.titleSmall)
+                                    Text(DateFormat.getDateTimeInstance().format(Date(item.dueAtMillis)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                                }
+                                Text("♡", color = Color(0xFFE86F91))
+                            }
+                        }
+                    }
+                }
             }
         }
     }
