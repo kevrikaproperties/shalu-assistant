@@ -37,6 +37,7 @@ import com.shalu.assistant.ui.theme.ShaluTheme
 import com.shalu.assistant.ui.auth.LoginScreen
 import com.shalu.assistant.ui.auth.OtpScreen
 import com.shalu.assistant.ui.ChatPanel
+import com.shalu.assistant.ui.B2FoodDietCoachCard
 import com.shalu.assistant.ui.ShaluWorkspaceTabs
 import com.shalu.assistant.ui.MasterControlDashboard
 import com.shalu.assistant.ui.BookingAssistantSection
@@ -237,6 +238,7 @@ private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> 
                     Text(if (reminders.any { !it.completed }) "Suggestion: review your next reminder and keep one small priority for today." else "Suggestion: add one priority for today when you are ready.")
                 }
             }
+            item { B2FoodDietCoachCard() }
             item {
                 Section("Vanakkam! ❤️") {
                     Text("Your personal space for Tamil, Tanglish & English.")
