@@ -361,7 +361,7 @@ private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> 
             ShaluGlassCard {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("📞 Call Control & Smart Answer", fontWeight = FontWeight.Bold, color = Color(0xFF75445D), modifier = Modifier.weight(1f))
-                    ShaluStatusPill("⚪ Off")
+                    ShaluStatusPill(if (ShaluModulePrefs.enabled(context, "call_management") || ShaluModulePrefs.enabled(context, "call_announcement") || ShaluModulePrefs.enabled(context, "unavailable_auto_attend") || ShaluModulePrefs.enabled(context, "caller_summary")) "🟢 Active" else "⚪ Off")
                 }
                 ShaluEmojiPill("⚙️", "Process Settings", false) { permissionsOpen = true }
                 var attend by remember { mutableStateOf(ShaluModulePrefs.enabled(context, "call_management")) }
