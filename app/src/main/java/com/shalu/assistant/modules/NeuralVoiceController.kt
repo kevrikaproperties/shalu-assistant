@@ -16,7 +16,7 @@ import java.net.URL
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** Optional ElevenLabs neural speech with encrypted credentials and offline Android TTS fallback. */
+/** Optional key-backed ElevenLabs speech; key-free devices use the best installed Tamil Android TTS voice. */
 class NeuralVoiceController(context:Context){
  @Volatile var lastError:String?=null
   private set

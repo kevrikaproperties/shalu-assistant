@@ -22,10 +22,13 @@ class TamilEnglishVoiceController(context:Context):TextToSpeech.OnInitListener{
   if(ready){
    engine?.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-   engine?.setPitch(1.12f);engine?.setSpeechRate(0.97f)
-   val voices=engine?.voices.orEmpty().filter { it.locale.language=="ta" && it.locale.country=="IN" }
-   val preferred=voices.firstOrNull { !it.isNetworkConnectionRequired && it.name.contains("female",true) }
-      ?: voices.firstOrNull { !it.isNetworkConnectionRequired } ?: voices.firstOrNull()
+   engine?.setPitch(1.12f);engine?.setSpeechRate(0.95f)
+   val voices=engine?.voices.orEmpty().filter { it.locale.language.equals("ta",true) && it.locale.country.equals("IN",true) }
+   val preferred=voices.sortedWith(
+    compareByDescending<android.speech.tts.Voice> { it.name.contains("female",true) }
+     .thenBy { it.isNetworkConnectionRequired }
+     .thenByDescending { it.quality }
+   ).firstOrNull()
    if(preferred!=null) engine?.voice=preferred
   }
  }
@@ -43,7 +46,7 @@ class TamilEnglishVoiceController(context:Context):TextToSpeech.OnInitListener{
   val local=engine ?: return false
   val locale=if(tamil) Locale("ta","IN") else Locale("en","IN")
   if(local.setLanguage(locale)<TextToSpeech.LANG_AVAILABLE) local.language=Locale.getDefault()
-  local.setPitch(1.12f);local.setSpeechRate(0.97f)
+  local.setPitch(1.12f);local.setSpeechRate(0.95f)
   return withContext(Dispatchers.Main) {
    suspendCancellableCoroutine { continuation ->
     val id="shalu_speech_${UUID.randomUUID()}"
