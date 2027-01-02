@@ -26,6 +26,7 @@ import com.shalu.assistant.core.BiometricGate
 import com.shalu.assistant.core.ShaluCore
 import com.shalu.assistant.data.ReminderEntity
 import com.shalu.assistant.data.ReminderRepository
+import com.shalu.assistant.data.UserRepository
 import com.shalu.assistant.modules.MessageLanguageHelper
 import com.shalu.assistant.modules.ServiceAccess
 import com.shalu.assistant.modules.NeuralVoiceController
@@ -59,7 +60,6 @@ import java.util.Date
 
 class MainActivity : AppCompatActivity() {
     private val authVm: AuthViewModel by viewModels { AuthViewModel.factory(this) }
-    private var emailLink by mutableStateOf<String?>(null)
     private var voice: NeuralVoiceController? = null
     private var wakeSpeech: SpeechInputController? = null
 
@@ -70,7 +70,6 @@ class MainActivity : AppCompatActivity() {
                 DebugAppCheckProviderFactory.getInstance()
             )
         }
-        emailLink = intent?.data?.toString()
         voice = NeuralVoiceController(this)
         setContent {
             ShaluTheme {
@@ -81,11 +80,7 @@ class MainActivity : AppCompatActivity() {
                         onSignOut = { authVm.signOut() }
                     )
                     state.phoneCodeSent -> OtpScreen(authVm)
-                    else -> LoginScreen(
-                        viewModel = authVm,
-                        hostingDomain = "shalu-personal.firebaseapp.com",
-                        emailLink = emailLink
-                    )
+                    else -> LoginScreen(viewModel = authVm)
                 }
             }
         }
@@ -114,7 +109,6 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        emailLink = intent.data?.toString()
         if (intent.getBooleanExtra("shalu_wake_word", false)) startWakeSpeech()
     }
 
@@ -176,6 +170,11 @@ private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> 
     LaunchedEffect(Unit) {
         callRole = ServiceAccess.hasCallScreeningRole(context)
         exactAlarmAllowed = Build.VERSION.SDK_INT < 31 || context.getSystemService(android.app.AlarmManager::class.java).canScheduleExactAlarms()
+        val signedInUser = FirebaseAuth.getInstance().currentUser
+        val verifiedPhone = signedInUser?.phoneNumber
+        if (signedInUser?.isEmailVerified == true && !verifiedPhone.isNullOrBlank()) {
+            runCatching { UserRepository().saveVerifiedUser(signedInUser, verifiedPhone) }
+        }
         runCatching { repo.syncToCloud() }.onFailure { error ->
             status = "Cloud sync failed: ${error.localizedMessage ?: "Unknown error"}"
         }
@@ -208,16 +207,16 @@ private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> 
                     TextButton(onClick = { navigationExpanded = true }) { Text("Go to") }
                     DropdownMenu(expanded = navigationExpanded, onDismissRequest = { navigationExpanded = false }) {
                         DropdownMenuItem(text = { Text("AI Chat") }, onClick = {
-                            navigationExpanded = false; scope.launch { listState.animateScrollToItem(1) }
-                        })
-                        DropdownMenuItem(text = { Text("Reminders") }, onClick = {
                             navigationExpanded = false; scope.launch { listState.animateScrollToItem(2) }
                         })
+                        DropdownMenuItem(text = { Text("Reminders") }, onClick = {
+                            navigationExpanded = false; scope.launch { listState.animateScrollToItem(3) }
+                        })
                         DropdownMenuItem(text = { Text("Mood check-ins") }, onClick = {
-                            navigationExpanded = false; scope.launch { listState.animateScrollToItem(3 + reminders.size) }
+                            navigationExpanded = false; scope.launch { listState.animateScrollToItem(4 + reminders.size) }
                         })
                         DropdownMenuItem(text = { Text("Settings") }, onClick = {
-                            navigationExpanded = false; scope.launch { listState.animateScrollToItem(7 + reminders.size) }
+                            navigationExpanded = false; scope.launch { listState.animateScrollToItem(9 + reminders.size) }
                         })
                     }
                 }

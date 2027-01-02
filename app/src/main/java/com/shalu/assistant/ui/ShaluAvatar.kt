@@ -49,8 +49,9 @@ fun ShaluAvatar(moodOrContext: String, modifier: Modifier = Modifier, descriptio
             runCatching { context.assets.open(fileName).use { BitmapFactory.decodeStream(it) } }.getOrNull()
         }
     }
-    if (bitmap != null) {
-        Image(bitmap!!.asImageBitmap(), contentDescription = description, modifier = modifier.clip(CircleShape))
+    val loadedBitmap = bitmap
+    if (loadedBitmap != null) {
+        Image(loadedBitmap.asImageBitmap(), contentDescription = description, modifier = modifier.clip(CircleShape))
     } else {
         Box(
             modifier.clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),

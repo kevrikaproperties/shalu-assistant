@@ -21,6 +21,8 @@ class ReminderBootReceiver : BroadcastReceiver() {
                         appContext, reminder.id, reminder.title, reminder.dueAtMillis, reminder.dailyRepeat
                     )
                 }
+            } catch (_: Exception) {
+                // Keep boot startup resilient; reminders remain stored locally for a later retry.
             } finally {
                 pending.finish()
             }

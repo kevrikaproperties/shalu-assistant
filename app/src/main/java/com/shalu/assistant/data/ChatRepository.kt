@@ -63,9 +63,10 @@ class ChatRepository(context:Context){
   val commandAttempt=if(mode==ShaluConversationMode.JUST_US) runCatching{handleMemoryCommand(uid,text)} else null
   if(commandAttempt?.isFailure==true&&syncWarning==null)
    syncWarning="Offline Saved • personal memory change is kept on this device and will retry."
+  val commandReply=commandAttempt?.getOrNull()
   val reply=when{
    commandAttempt?.isFailure==true->"I couldn't sync that personal memory right now. It's kept locally and will retry when the connection is ready."
-   commandAttempt?.getOrNull()!=null->commandAttempt?.getOrNull()!!
+   commandReply!=null->commandReply
    else->{
     val recent=modeMessages.latest(16).asReversed()
     val saved=if(mode==ShaluConversationMode.JUST_US) memories.getAll().map{it.content} else emptyList()

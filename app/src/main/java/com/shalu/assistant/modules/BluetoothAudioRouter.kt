@@ -25,55 +25,56 @@ class BluetoothAudioRouter(
     private var activeDevice: AudioDeviceInfo? = null
 
     private val deviceCallback = object : AudioDeviceCallback() {
-        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
-            refresh()
-        }
-        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) {
-            refresh()
-        }
+        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) { refresh() }
+        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) { refresh() }
     }
 
     init {
-        audio.registerAudioDeviceCallback(deviceCallback, mainHandler)
-        session = MediaSession(appContext, "SHALU Bluetooth controls").apply {
-            setCallback(object : MediaSession.Callback() {
-                override fun onPlay() = onHeadsetPlay()
-                override fun onPause() = onHeadsetPause()
-                override fun onMediaButtonEvent(mediaButtonEvent: android.content.Intent): Boolean {
-                    val event = mediaButtonEvent.getParcelableExtra<android.view.KeyEvent>(android.content.Intent.EXTRA_KEY_EVENT)
-                    if (event?.action == android.view.KeyEvent.ACTION_DOWN) {
-                        when (event.keyCode) {
-                            android.view.KeyEvent.KEYCODE_HEADSETHOOK,
-                            android.view.KeyEvent.KEYCODE_MEDIA_PLAY,
-                            android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> onHeadsetPlay()
-                            android.view.KeyEvent.KEYCODE_MEDIA_PAUSE,
-                            android.view.KeyEvent.KEYCODE_MEDIA_STOP -> onHeadsetPause()
-                            else -> return super.onMediaButtonEvent(mediaButtonEvent)
+        runCatching { audio.registerAudioDeviceCallback(deviceCallback, mainHandler) }
+        session = runCatching {
+            MediaSession(appContext, "SHALU Bluetooth controls").apply {
+                setCallback(object : MediaSession.Callback() {
+                    override fun onPlay() = onHeadsetPlay()
+                    override fun onPause() = onHeadsetPause()
+                    override fun onMediaButtonEvent(mediaButtonEvent: android.content.Intent): Boolean {
+                        val event = mediaButtonEvent.getParcelableExtra<android.view.KeyEvent>(
+                            android.content.Intent.EXTRA_KEY_EVENT
+                        )
+                        if (event?.action == android.view.KeyEvent.ACTION_DOWN) {
+                            when (event.keyCode) {
+                                android.view.KeyEvent.KEYCODE_HEADSETHOOK,
+                                android.view.KeyEvent.KEYCODE_MEDIA_PLAY,
+                                android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> onHeadsetPlay()
+                                android.view.KeyEvent.KEYCODE_MEDIA_PAUSE,
+                                android.view.KeyEvent.KEYCODE_MEDIA_STOP -> onHeadsetPause()
+                                else -> return super.onMediaButtonEvent(mediaButtonEvent)
+                            }
                         }
+                        return true
                     }
-                    return true
-                }
-            })
-            isActive = true
-        }
+                })
+                isActive = true
+            }
+        }.getOrNull()
         refresh()
     }
 
-    fun refresh(): String {
+    fun refresh(): String = runCatching {
         val outputs = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
         val candidates = outputs.filter { it.type in bluetoothTypes() }
         val selected = candidates.firstOrNull()
         activeDevice = selected
-        return when {
-            selected != null -> "Bluetooth: ${selected.productName}"
-            else -> "Bluetooth headset not connected • speaker/phone route"
-        }
+        if (selected != null) "Bluetooth: ${selected.productName}"
+        else "Bluetooth headset not connected • speaker/phone route"
+    }.getOrElse { error ->
+        activeDevice = null
+        "Bluetooth routing unavailable: ${error.localizedMessage ?: "permission or device restriction"}"
     }
 
-    fun connectForCommunication(): Boolean {
+    fun connectForCommunication(): Boolean = runCatching {
         val device = activeDevice ?: audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-            .firstOrNull { it.type in bluetoothTypes() } ?: return false
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            .firstOrNull { it.type in bluetoothTypes() } ?: return@runCatching false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             audio.availableCommunicationDevices.firstOrNull { it.id == device.id }?.let {
                 audio.setCommunicationDevice(it)
             } ?: false
@@ -86,26 +87,28 @@ class BluetoothAudioRouter(
                 true
             }.getOrDefault(false)
         }
-    }
+    }.getOrDefault(false)
 
     fun restoreDefaultRoute() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            audio.clearCommunicationDevice()
-        } else {
-            @Suppress("DEPRECATION")
-            runCatching {
-                audio.isBluetoothScoOn = false
-                audio.stopBluetoothSco()
-                audio.mode = AudioManager.MODE_NORMAL
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                audio.clearCommunicationDevice()
+            } else {
+                @Suppress("DEPRECATION")
+                runCatching {
+                    audio.isBluetoothScoOn = false
+                    audio.stopBluetoothSco()
+                    audio.mode = AudioManager.MODE_NORMAL
+                }
             }
         }
     }
 
     fun release() {
         restoreDefaultRoute()
-        audio.unregisterAudioDeviceCallback(deviceCallback)
-        session?.isActive = false
-        session?.release()
+        runCatching { audio.unregisterAudioDeviceCallback(deviceCallback) }
+        runCatching { session?.isActive = false }
+        runCatching { session?.release() }
         session = null
     }
 

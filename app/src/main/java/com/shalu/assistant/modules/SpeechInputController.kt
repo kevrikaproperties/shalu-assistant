@@ -9,7 +9,7 @@ import android.speech.SpeechRecognizer
 
 class SpeechInputController(context: Context) {
     private val appContext = context.applicationContext
-    private val recognizer = SpeechRecognizer.createSpeechRecognizer(appContext)
+    private var recognizer: SpeechRecognizer? = null
 
     fun start(
         languageTag: String,
@@ -21,7 +21,14 @@ class SpeechInputController(context: Context) {
             onFailure("Speech recognition is not available on this device.")
             return
         }
-        recognizer.setRecognitionListener(object : RecognitionListener {
+        val activeRecognizer = recognizer ?: runCatching {
+            SpeechRecognizer.createSpeechRecognizer(appContext)
+        }.getOrElse { error ->
+            onFailure(error.localizedMessage ?: "Could not initialize speech recognition.")
+            return
+        }.also { recognizer = it }
+
+        activeRecognizer.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) { onListening(true) }
             override fun onBeginningOfSpeech() = Unit
             override fun onRmsChanged(rmsdB: Float) = Unit
@@ -48,22 +55,22 @@ class SpeechInputController(context: Context) {
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         }
         try {
-            recognizer.startListening(intent)
+            activeRecognizer.startListening(intent)
         } catch (error: Exception) {
             onListening(false)
             onFailure(error.localizedMessage ?: "Could not start speech recognition.")
         }
     }
 
-    fun stop() {
-        runCatching { recognizer.stopListening() }
-    }
+    fun stop() { runCatching { recognizer?.stopListening() } }
 
     fun release() {
-        runCatching { recognizer.cancel() }
-        recognizer.destroy()
+        recognizer?.let { instance ->
+            runCatching { instance.cancel() }
+            runCatching { instance.destroy() }
+        }
+        recognizer = null
     }
-
 
     private fun errorMessage(code: Int): String = when (code) {
         SpeechRecognizer.ERROR_AUDIO -> "Microphone audio error. Check your microphone."

@@ -44,12 +44,17 @@ import java.net.URLEncoder
  var mode by remember{mutableIntStateOf(0)}
  var destination by remember{mutableIntStateOf(0)}
  Column(Modifier.fillMaxSize().imePadding()){
-  if(destination==0 || destination==1){
+  if(destination==0){
    TabRow(selectedTabIndex=mode){
     Tab(selected=mode==0,onClick={mode=0},text={Text("Personal Home")})
     Tab(selected=mode==1,onClick={mode=1},text={Text("Kevrika CRM")})
    }
    if(mode==0)personalContent() else KevrikaCrmWorkspace()
+  } else if(destination==1) {
+   Column(Modifier.fillMaxSize().padding(12.dp)) {
+    Text("SHALU Chat",style=MaterialTheme.typography.headlineSmall)
+    ChatPanel(userId=FirebaseAuth.getInstance().currentUser?.uid.orEmpty())
+   }
   } else if(destination==2) {
    Column(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
     Text("Tasks & Swipes",style=MaterialTheme.typography.headlineSmall)
@@ -75,7 +80,7 @@ import java.net.URLEncoder
   else MasterControlDashboard()
   NavigationBar {
    listOf("🏠 Home","💬 Chat","💗 Tasks","🏡 CRM","⚙️ Controls").forEachIndexed { index,label ->
-    NavigationBarItem(selected=destination==index,onClick={destination=index},icon={Text(label.substringBefore(" "))},label={Text(label.substringAfter(" "))})
+    NavigationBarItem(selected=destination==index,onClick={destination=index;if(index==0)mode=0},icon={Text(label.substringBefore(" "))},label={Text(label.substringAfter(" "))})
    }
   }
  }
