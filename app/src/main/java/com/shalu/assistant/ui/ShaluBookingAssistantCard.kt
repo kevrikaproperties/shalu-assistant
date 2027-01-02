@@ -22,6 +22,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.shalu.assistant.modules.SpeechInputController
+import androidx.core.content.ContextCompat
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import java.net.URLEncoder
@@ -71,13 +75,24 @@ private fun detectBooking(s:String):BookingKind? {
   Regex("(?i)\\b(?:today|tomorrow|\\d{1,2}[-/]\\d{1,2}(?:[-/]\\d{2,4})?)\\b|நாளை|இன்று").find(raw)?.value?.let{date=it}
   query=raw
  }
+ val speechController=remember(c){SpeechInputController(c)}
+ DisposableEffect(speechController){onDispose{speechController.release()}}
+ fun startBookingVoice(){
+  if(ContextCompat.checkSelfPermission(c,android.Manifest.permission.RECORD_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED){
+   speechController.start(java.util.Locale.getDefault().toLanguageTag(),onResult={spoken->request=spoken;chooseRequest(spoken)},onFailure={android.widget.Toast.makeText(c,it,android.widget.Toast.LENGTH_SHORT).show()},onListening={})
+  } else micPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
+ }
+ val micPermissionLauncher=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->if(granted)startBookingVoice()}
  Column(verticalArrangement=Arrangement.spacedBy(11.dp)) {
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
    Column(Modifier.weight(1f)){Text("⚡ SHALU Booking Assistant",color=Color(0xFF75445D),fontWeight=FontWeight.Bold);Text("Tamil / Tanglish / English — type or use voice input.",color=Color(0xFF8A6D7B),style=MaterialTheme.typography.bodySmall)}
    TextButton(onClick={settingsOpen=true}){Text("⚙️ Settings")}
   }
   OutlinedTextField(request,{request=it},modifier=Modifier.fillMaxWidth(),label={Text("Booking request")},placeholder={Text("Chennai to Coimbatore bus tomorrow / நாளைக்கு train")},minLines=2)
-  Button(onClick={if(detectBooking(request)!=null)chooseRequest(request) else android.widget.Toast.makeText(c,"Please mention bus, train, flight, movie, food or shopping",android.widget.Toast.LENGTH_SHORT).show()},modifier=Modifier.fillMaxWidth()){Text("Understand and prepare")}
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+   Button(onClick={if(detectBooking(request)!=null)chooseRequest(request) else android.widget.Toast.makeText(c,"Please mention bus, train, flight, movie, food or shopping",android.widget.Toast.LENGTH_SHORT).show()},modifier=Modifier.weight(1f)){Text("✨ Understand")}
+   OutlinedButton(onClick={startBookingVoice}){Text("🎙️ Speak")}
+  }
   bookingKinds.chunked(3).forEach{row->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){row.forEach{kind->Column(Modifier.width(88.dp).clickable{selected=kind;query="";choices=choices.toMutableMap().also{it[kind.name]=prefs.getString("app_"+kind.name,bookingProviders[kind.name]?.firstOrNull()).orEmpty()}},horizontalAlignment=Alignment.CenterHorizontally){Box(Modifier.size(58.dp).background(Brush.linearGradient(when(kind.name){"Bus"->listOf(Color(0xFFE53935),Color(0xFFFFA270));"Movies"->listOf(Color(0xFF6A1B9A),Color(0xFFE040FB));"Train"->listOf(Color(0xFF1565C0),Color(0xFF64B5F6));"Flight"->listOf(Color(0xFF00897B),Color(0xFF80CBC4));"Food"->listOf(Color(0xFFFF6F00),Color(0xFFFFCA28));else->listOf(Color(0xFF263238),Color(0xFF90A4AE))}),CircleShape).padding(3.dp).background(Color.White.copy(alpha=.96f),CircleShape),contentAlignment=Alignment.Center){Text(kind.emoji,style=MaterialTheme.typography.headlineSmall)};Text(kind.name,color=Color(0xFF75445D),fontWeight=FontWeight.Bold);Text(when(kind.name){"Bus"->"RedBus";"Movies"->"BookMyShow";"Train"->"IRCTC";"Flight"->"MakeMyTrip";"Food"->"Swiggy / Zomato";else->"Amazon / Flipkart"},color=Color(0xFF987486),style=MaterialTheme.typography.labelSmall)}}}}
   Text("My Bookings / Orders",fontWeight=FontWeight.Bold,color=Color(0xFF75445D))
   if(bookings.isBlank())Text("Booking confirmations will appear here when matching notifications arrive.",style=MaterialTheme.typography.bodySmall,color=Color(0xFF8A6D7B))
