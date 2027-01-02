@@ -36,21 +36,23 @@ class NeuralVoiceController(context:Context){
  fun clearCredentials(){preferences()?.edit()?.remove("api_key")?.remove("voice_id")?.apply()}
  suspend fun speak(text:String,tamil:Boolean=false):Boolean{
   if(text.isBlank())return false
-  val p=preferences();val apiKey=p?.getString("api_key",null).orEmpty();val voiceId=p?.getString("voice_id",null).orEmpty()
-  if(apiKey.isBlank()||voiceId.isBlank()){fallback.speak(text,tamil);return false}
+  val credentials=withContext(Dispatchers.IO){val p=preferences();p?.getString("api_key",null).orEmpty() to p?.getString("voice_id",null).orEmpty()}
+  val apiKey=credentials.first;val voiceId=credentials.second
+  if(apiKey.isBlank()||voiceId.isBlank()) return fallback.speakReliable(text,tamil)
   return try{
    val file=withContext(Dispatchers.IO){
     val temp=File.createTempFile("shalu_neural_",".mp3",appContext.cacheDir)
     try{requestNeuralAudio(apiKey,voiceId,text,temp);temp}catch(e:Exception){temp.delete();throw e}
    }
    try{withContext(Dispatchers.Main){playAudio(file)};true}finally{file.delete()}
-  }catch(_:Exception){fallback.speak(text,tamil);false}
+  }catch(_:Exception){fallback.speakReliable(text,tamil)}
  }
  /** MP3 from neural voice, or WAV from Android TTS when offline. */
  suspend fun createAudioFile(text:String,tamil:Boolean,outputDirectory:File,baseName:String):File?{
   if(text.isBlank())return null
   outputDirectory.mkdirs()
-  val p=preferences();val apiKey=p?.getString("api_key",null).orEmpty();val voiceId=p?.getString("voice_id",null).orEmpty()
+  val credentials=withContext(Dispatchers.IO){val p=preferences();p?.getString("api_key",null).orEmpty() to p?.getString("voice_id",null).orEmpty()}
+  val apiKey=credentials.first;val voiceId=credentials.second
   if(apiKey.isNotBlank()&&voiceId.isNotBlank()){
    val mp3=File(outputDirectory,"$baseName.mp3")
    val ok=runCatching{withContext(Dispatchers.IO){requestNeuralAudio(apiKey,voiceId,text,mp3)};mp3.exists()&&mp3.length()>0L}.getOrDefault(false)
