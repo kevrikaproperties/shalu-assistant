@@ -1,4 +1,7 @@
 package com.shalu.assistant
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.animation.core.animateFloatAsState
 import com.shalu.assistant.modules.ShaluModulePrefs
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.LifecycleEventObserver
