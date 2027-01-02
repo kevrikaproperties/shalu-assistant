@@ -17,6 +17,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -31,7 +32,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.shalu.assistant.BuildConfig
 import com.shalu.assistant.auth.AuthViewModel
 import com.shalu.assistant.ui.ShaluAvatar
 
@@ -53,9 +53,7 @@ fun LoginScreen(
 
     Box(
         modifier = Modifier.fillMaxWidth().background(
-            Brush.verticalGradient(
-                listOf(Color(0xFFFFF5F8), Color(0xFFF1ECFC), Color(0xFFFFF9F3))
-            )
+            Brush.verticalGradient(listOf(Color(0xFFFFF5F8), Color(0xFFF1ECFC), Color(0xFFFFF9F3)))
         ).padding(20.dp).imePadding(),
         contentAlignment = Alignment.Center
     ) {
@@ -79,17 +77,25 @@ fun LoginScreen(
                 }
                 Text("Vanakkam Macha! Your personal space is ready.",
                     style = MaterialTheme.typography.bodyMedium, color = Color(0xFF655A64))
-                Text("Secure sign-in uses an email link and mobile verification.",
+                Text("Sign in with email and password. This avoids the daily email-link sending quota.",
                     style = MaterialTheme.typography.bodySmall, color = Color(0xFF776C75))
 
                 OutlinedTextField(
                     value = state.email, onValueChange = viewModel::updateEmail,
                     label = { Text("Email address") }, singleLine = true, modifier = Modifier.fillMaxWidth()
                 )
+                OutlinedTextField(
+                    value = state.password, onValueChange = viewModel::updatePassword,
+                    label = { Text("Password") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+                )
                 Button(
-                    onClick = { viewModel.sendEmailLink(hostingDomain, context.packageName) },
-                    enabled = !state.loading && !state.emailVerified, modifier = Modifier.fillMaxWidth()
-                ) { Text("Send secure sign-in link") }
+                    onClick = { viewModel.signInWithEmailPassword() },
+                    enabled = !state.loading, modifier = Modifier.fillMaxWidth()
+                ) { Text("Sign in with Email / Password") }
+                OutlinedButton(
+                    onClick = { viewModel.createEmailPasswordAccount() },
+                    enabled = !state.loading, modifier = Modifier.fillMaxWidth()
+                ) { Text("Create account & send verification email") }
 
                 if (state.emailVerified) {
                     Text("Email verified. Now verify your mobile number.")
@@ -108,18 +114,10 @@ fun LoginScreen(
                     Text(state.message, color = MaterialTheme.colorScheme.primary)
                 }
 
-                if (BuildConfig.DEBUG) {
-                    Text("Developer fallback • debug builds only", style = MaterialTheme.typography.labelMedium)
-                    OutlinedTextField(
-                        value = state.password, onValueChange = viewModel::updatePassword,
-                        label = { Text("Test account password") }, singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Button(
-                        onClick = { viewModel.signInWithEmailPassword() },
-                        enabled = !state.loading, modifier = Modifier.fillMaxWidth()
-                    ) { Text("Sign in with Email/Password (Dev)") }
-                }
+                OutlinedButton(
+                    onClick = { viewModel.sendEmailLink(hostingDomain, context.packageName) },
+                    enabled = !state.loading, modifier = Modifier.fillMaxWidth()
+                ) { Text("Use email link instead (optional)") }
             }
         }
     }
