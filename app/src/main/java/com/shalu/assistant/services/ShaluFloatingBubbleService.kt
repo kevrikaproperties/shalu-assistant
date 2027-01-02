@@ -49,8 +49,8 @@ class ShaluFloatingBubbleService : Service() {
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
         val open = PendingIntent.getActivity(this, 7314, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0)
-        val notification = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, "shalu_bubble") else @Suppress("DEPRECATION") Notification.Builder(this)
-        startForeground(7314, notification.setSmallIcon(R.drawable.ic_notification).setContentTitle("SHALU bubble is active").setContentText("Tap the avatar for quick actions").setContentIntent(open).setOngoing(true).build())
+        val notification: Notification.Builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, "shalu_bubble") else Notification.Builder(this)
+        startForeground(7314, notification.setSmallIcon(R.drawable.shalu_avatar_main).setContentTitle("SHALU bubble is active").setContentText("Tap the avatar for quick actions").setContentIntent(open).setOngoing(true).build())
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
