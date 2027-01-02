@@ -23,11 +23,11 @@ fun ShaluTheme(content: @Composable () -> Unit) {
     }
     val base = Typography()
     val typography = base.copy(
-        headlineMedium = base.headlineMedium.copy(fontFamily=FontFamily.SansSerif,fontWeight=FontWeight.Bold,fontSize=29.sp,letterSpacing=(-0.5).sp),
-        titleLarge = base.titleLarge.copy(fontFamily=FontFamily.SansSerif,fontWeight=FontWeight.SemiBold,fontSize=21.sp),
+        headlineMedium = base.headlineMedium.copy(fontFamily=FontFamily.SansSerif,fontWeight=FontWeight.ExtraBold,fontSize=29.sp,letterSpacing=(-0.65).sp,lineHeight=34.sp),
+        titleLarge = base.titleLarge.copy(fontFamily=FontFamily.SansSerif,fontWeight=FontWeight.Bold,fontSize=21.sp,letterSpacing=(-0.25).sp),
         titleMedium = base.titleMedium.copy(fontFamily=FontFamily.SansSerif,fontWeight=FontWeight.SemiBold,fontSize=17.sp),
         bodyLarge = base.bodyLarge.copy(fontFamily=FontFamily.SansSerif,fontSize=16.sp,lineHeight=25.sp),
-        bodyMedium = base.bodyMedium.copy(fontFamily=FontFamily.SansSerif,fontSize=14.sp,lineHeight=22.sp),
+        bodyMedium = base.bodyMedium.copy(fontFamily=FontFamily.SansSerif,fontWeight=FontWeight.Medium,fontSize=14.sp,lineHeight=22.sp,letterSpacing=0.1.sp),
         bodySmall = base.bodySmall.copy(fontFamily=FontFamily.SansSerif,fontSize=12.sp,lineHeight=18.sp)
     )
     MaterialTheme(colorScheme=scheme,typography=typography,shapes=Shapes(small=RoundedCornerShape(16.dp),medium=RoundedCornerShape(20.dp),large=RoundedCornerShape(24.dp),extraLarge=RoundedCornerShape(30.dp)),content=content)
