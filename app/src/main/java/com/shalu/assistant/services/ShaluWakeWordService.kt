@@ -14,7 +14,7 @@ class ShaluWakeWordService:Service(),RecognitionListener{
  override fun onCreate(){
   super.onCreate()
   if(Build.VERSION.SDK_INT>=26)getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(CHANNEL,"SHALU wake word",NotificationManager.IMPORTANCE_LOW))
-  val n=NotificationCompat.Builder(this,CHANNEL).setSmallIcon(R.drawable.ic_shalu_launcher).setContentTitle("SHALU wake-word active").setContentText("Listening for Hi Shalu where Android permits.").setOngoing(true).build()
+  val n=NotificationCompat.Builder(this,CHANNEL).setSmallIcon(R.drawable.ic_shalu_launcher).setContentTitle("SHALU wake-word active").setContentText("Listening for Hey Shalu where Android permits.").setOngoing(true).build()
   if(Build.VERSION.SDK_INT>=29)startForeground(ID,n,android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE) else startForeground(ID,n)
   if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=android.content.pm.PackageManager.PERMISSION_GRANTED||!SpeechRecognizer.isRecognitionAvailable(this)){stopSelf();return}
   recognizer=SpeechRecognizer.createSpeechRecognizer(this).also{it.setRecognitionListener(this)}
@@ -27,7 +27,7 @@ class ShaluWakeWordService:Service(),RecognitionListener{
  }
  private fun retry(){if(!stopped)handler.postDelayed({listen()},1500)}
  private fun check(b:Bundle?){val phrases=b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
-  if(phrases.any{it.contains("hi shalu",true)||it.contains("hai shalu",true)}){
+  if(phrases.any{it.contains("hey shalu",true)||it.contains("hi shalu",true)||it.contains("hai shalu",true)}){
    stopped=true
    startActivity(Intent(this,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("shalu_wake_word",true))
    stopSelf()
