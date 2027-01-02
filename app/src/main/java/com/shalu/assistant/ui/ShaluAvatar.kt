@@ -2,6 +2,8 @@ package com.shalu.assistant.ui
 
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.shalu.assistant.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -51,10 +53,14 @@ fun ShaluAvatar(moodOrContext: String, modifier: Modifier = Modifier, descriptio
         Image(bitmap!!.asImageBitmap(), contentDescription = description, modifier = modifier.clip(CircleShape))
     } else {
         Box(
-            modifier.size(76.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
+            modifier.clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
             contentAlignment = Alignment.Center
         ) {
-            Text("💗", style = MaterialTheme.typography.headlineMedium)
+            Image(
+                painter = painterResource(R.drawable.shalu_avatar_fallback),
+                contentDescription = description,
+                modifier = Modifier.fillMaxSize().clip(CircleShape)
+            )
         }
     }
 }
