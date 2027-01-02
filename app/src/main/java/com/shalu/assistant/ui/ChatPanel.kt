@@ -11,9 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.Image
-import androidx.compose.ui.res.painterResource
-import com.shalu.assistant.R
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -77,7 +74,7 @@ fun ChatPanel(userId:String){
  DisposableEffect(speech){onDispose{speech?.release()}}
  Column(verticalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()){
   Row(horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
-   Image(painter=painterResource(R.drawable.ic_shalu_launcher),contentDescription="SHALU avatar",modifier=Modifier.size(48.dp))
+   ShaluAvatar("happy", Modifier.size(48.dp), "Original SHALU portrait")
    Column{
     Text("SHALU",style=MaterialTheme.typography.titleLarge)
     Text("Talk naturally • Tamil • Tanglish • English",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.secondary)
