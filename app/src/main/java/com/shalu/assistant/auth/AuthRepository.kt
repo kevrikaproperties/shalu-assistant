@@ -26,21 +26,10 @@ class AuthRepository(context: Context) {
         requireAuth().signOut()
         return user
     }
-    suspend fun sendEmailSignInLink(email: String, hostingDomain: String, packageName: String) {
-        require(email.isNotBlank()) { "Enter a valid email address." }
-        require(hostingDomain.isNotBlank() && !hostingDomain.startsWith("YOUR_")) {
-            "Configure your Firebase Hosting domain first."
-        }
-        val settings = ActionCodeSettings.newBuilder()
-            .setUrl("https://$hostingDomain/")
-            .setHandleCodeInApp(true)
-            .setAndroidPackageName(packageName, true, null).build()
-        requireAuth().sendSignInLinkToEmail(email.trim(), settings).await()
-        prefs.edit().putString("pending_email", email.trim()).apply()
-    }
     suspend fun signInWithEmailPassword(email: String, password: String): FirebaseUser {
         require(email.isNotBlank()) { "Enter your email address." }
         require(password.isNotBlank()) { "Enter your password." }
+        // Password sign-in must never request or send an email sign-in link.
         val user = requireNotNull(requireAuth().signInWithEmailAndPassword(email.trim(), password).await().user)
         if (!com.shalu.assistant.BuildConfig.DEBUG) {
             require(user.isEmailVerified) { "Please verify your email from your inbox, then sign in again." }
