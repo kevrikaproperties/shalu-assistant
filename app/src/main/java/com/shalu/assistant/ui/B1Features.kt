@@ -124,7 +124,8 @@ fun B1CompanionPanel() {
     val bubbles = listOf("Soft Pill", "Glass Card", "Classic Minimal")
     val expressions = listOf("happy", "wave", "love", "laugh", "sad", "sleepy", "thinking", "surprised", "wink", "shy", "excited", "calm", "comfort", "curious", "proud", "playful")
     val faces = listOf("😊","👋","🥰","😂","😢","😴","🤔","😮","😉","☺️","🤩","😌","🫂","🧐","😎","😜")
-    var selected by remember { mutableIntStateOf(0) }
+    val moodPrefs = remember { context.getSharedPreferences("shalu_mood", Context.MODE_PRIVATE) }
+    var selected by remember { mutableIntStateOf(moodPrefs.getInt("selected_mood", 0).coerceIn(0, 15)) }
     var callScript by remember { mutableStateOf("Hi, naan Shalu. Sollunga, enna pesalaam?") }
     var callStatus by remember { mutableStateOf("Voice helper is foreground-only. Speech recognition opens Android's recognizer.") }
     var fullCall by remember { mutableStateOf(false) }
@@ -147,10 +148,10 @@ fun B1CompanionPanel() {
             bubbles.forEach { name -> FilterChip(selected = B1Appearance.bubbleStyle == name, onClick = { B1Appearance.selectBubble(context, name) }, label = { Text(name) }) }
         }
         Divider()
-        Text("16 mood expressions • placeholder portrait")
+        Text("16 mood states • original portrait with live mood indicator")
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
             faces.forEachIndexed { i, face ->
-                FilterChip(selected = selected == i, onClick = { selected = i }, label = { Text(face) })
+                FilterChip(selected = selected == i, onClick = { selected = i; moodPrefs.edit().putInt("selected_mood", i).apply() }, label = { Text(face) })
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
