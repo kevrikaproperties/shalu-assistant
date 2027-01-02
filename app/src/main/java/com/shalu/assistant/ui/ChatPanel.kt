@@ -151,7 +151,7 @@ private fun ChatBubble(message:ChatMessageEntity,reaction:String?,onReact:(Strin
  val isUser=message.role=="user"
  Card(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp),
   colors=androidx.compose.material3.CardDefaults.cardColors(containerColor=
-   if(isUser) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant)){
+   when (B1Appearance.bubbleStyle) { "Glass Card" -> MaterialTheme.colorScheme.surface.copy(alpha=0.82f); "Classic Minimal" -> MaterialTheme.colorScheme.surfaceVariant; else -> if(isUser) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant })){
   Column(Modifier.padding(10.dp)){
    Text(if(isUser)"You" else "SHALU",style=MaterialTheme.typography.labelMedium)
    Spacer(Modifier.height(3.dp));Text(message.text,style=MaterialTheme.typography.bodyMedium)

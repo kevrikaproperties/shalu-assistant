@@ -88,6 +88,7 @@ fun ShaluWorkspaceTabs(personalContent: @Composable () -> Unit) {
                         }
                     }
                     EnglishMessageTranslator()
+                    B1ToolsPanel()
                     BookingAssistantSection()
                     FriendsFunMode()
                 }
@@ -106,14 +107,16 @@ fun ShaluWorkspaceTabs(personalContent: @Composable () -> Unit) {
                         LinearProgressIndicator(progress = { 0.35f }, modifier = Modifier.fillMaxWidth())
                     } }
                     Text("Calendar and location reminders are available through Android reminder permissions and device settings.")
+                    B1DailyPanel()
                 }
                 4 -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text("Your Companion", style = MaterialTheme.typography.headlineSmall, color = Color(0xFF91486D))
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { ShaluAvatar("wave", Modifier.size(180.dp)) }
                     Text("A warm Tamil, Tanglish and English companion.")
                     CompanionCallEntry()
+                    B1CompanionPanel()
                 }
-                5 -> KevrikaCrmWorkspace()
+                5 -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { B1CrmTools(); KevrikaCrmWorkspace() }
                 6 -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) { BankLoanDirectory() }
                 else -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Settings & Control", style = MaterialTheme.typography.headlineSmall, color = Color(0xFF91486D))
