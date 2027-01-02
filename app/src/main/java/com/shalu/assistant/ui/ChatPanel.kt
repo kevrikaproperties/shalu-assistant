@@ -165,7 +165,7 @@ fun ChatPanel(userId:String){
 @Composable
 private fun ChatBubble(message:ChatMessageEntity,reaction:String?,onReact:(String)->Unit){
  val isUser=message.role=="user"
- Card(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp),
+ Card(modifier=Modifier.fillMaxWidth(),shape=if(B1Appearance.bubbleStyle=="Classic Minimal") RoundedCornerShape(4.dp) else if(B1Appearance.bubbleStyle=="Glass Card") RoundedCornerShape(8.dp) else RoundedCornerShape(if(isUser)22.dp else 14.dp),
   colors=androidx.compose.material3.CardDefaults.cardColors(containerColor=
    when (B1Appearance.bubbleStyle) { "Glass Card" -> MaterialTheme.colorScheme.surface.copy(alpha=0.82f); "Classic Minimal" -> MaterialTheme.colorScheme.surfaceVariant; else -> if(isUser) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant })){
   Column(Modifier.padding(10.dp)){
