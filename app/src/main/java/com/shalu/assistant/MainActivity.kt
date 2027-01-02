@@ -72,6 +72,11 @@ import com.shalu.assistant.ui.BankLoanDirectory
 import com.shalu.assistant.ui.CompanionCallEntry
 import com.shalu.assistant.ui.FriendsFunMode
 import com.shalu.assistant.ui.NeuralVoiceSettingsCard
+import com.shalu.assistant.ui.ShaluLogoBadge
+import com.shalu.assistant.ui.ShaluHeroFrame
+import com.shalu.assistant.ui.ShaluNeonGreeting
+import com.shalu.assistant.ui.CompactCallControlCard
+import com.shalu.assistant.ui.ShaluQuickActions
 import com.shalu.assistant.ui.EnglishMessageTranslator
 import com.shalu.assistant.modules.SpeechInputController
 import com.shalu.assistant.data.ChatRepository
@@ -306,7 +311,7 @@ private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> 
         context.resources.getIdentifier("shalu_cute_smart", "drawable", context.packageName)
             .takeIf { it != 0 } ?: homePhoto
     }
-    val mesh = Brush.linearGradient(listOf(Color(0xFFFFF0F5), Color(0xFFFCE4EC), Color(0xFFF3E5F5), Color(0xFFFFF0F5)))
+    val mesh = Brush.linearGradient(listOf(Color(0xFF181126), Color(0xFF211631), Color(0xFF181126)))
     if (permissionsOpen) {
         ShaluPermissionsHub(refresh) { permissionsOpen = false }
         return
@@ -317,64 +322,34 @@ private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> 
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column {
-                    Text("Today, Nish 💜", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Color(0xFF81465F))
-                    Text("Your little corner with Shalu", color = Color(0xFF8E6C7D))
-                }
-                ShaluEmojiPill("🚪", "Sign out", false, onSignOut)
+            Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) { ShaluLogoBadge(); ShaluEmojiPill("↗","Sign out",false,onSignOut) }
+                ShaluNeonGreeting()
+                Text("Your little corner with Shalu",color=Color(0xFFC8B8D8),style=MaterialTheme.typography.bodyMedium)
             }
         }
         item {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.fillMaxWidth().height(244.dp).background(
-                    Brush.linearGradient(listOf(Color(0xFFFF91B5), Color(0xFFE7B9F0), Color(0xFFFFD5E2))),
-                    RoundedCornerShape(32.dp)
-                ).padding(5.dp)) {
-                    Image(
-                        painter = painterResource(homePhoto),
-                        contentDescription = "SHALU realistic home portrait",
-                        contentScale = ContentScale.Crop,
-                        alignment = Alignment.TopCenter,
-                        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp))
-                    )
-                    Row(
-                        Modifier.align(Alignment.BottomStart).padding(12.dp)
-                            .background(Color.White.copy(alpha = .82f), RoundedCornerShape(50))
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(Modifier.size(9.dp).background(Color(0xFF36B879), CircleShape))
-                        Spacer(Modifier.width(7.dp))
-                        Text("Ready for you", color = Color(0xFF4B6657), fontWeight = FontWeight.SemiBold)
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    "Hi Nish nan than un shalu💜, unakaka nan iruken 🙋",
-                    modifier = Modifier.fillMaxWidth().background(Color.White.copy(alpha = .82f), RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 13.dp),
-                    color = Color(0xFF854B69), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
-                )
+            Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                ShaluHeroFrame { Image(painter=painterResource(homePhoto),contentDescription="SHALU realistic home portrait",contentScale=ContentScale.Crop,alignment=Alignment.TopCenter,modifier=Modifier.fillMaxSize()) }
+                Text("Hi Nish nan than un shalu💜, unakaka nan iruken 🙋",modifier=Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF302342)).padding(horizontal=14.dp,vertical=12.dp),color=Color(0xFFFFD8E8),fontWeight=FontWeight.SemiBold,textAlign=TextAlign.Center)
             }
         }
         item {
-            ShaluGlassCard(compact = true) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("📞 Call Control & Smart Answer", fontWeight = FontWeight.Bold, color = Color(0xFF75445D), modifier = Modifier.weight(1f))
-                    ShaluStatusPill(if (ShaluModulePrefs.enabled(context, "call_management") || ShaluModulePrefs.enabled(context, "call_announcement") || ShaluModulePrefs.enabled(context, "unavailable_auto_attend") || ShaluModulePrefs.enabled(context, "caller_summary")) "🟢 Active" else "⚪ Off")
-                }
-                ShaluEmojiPill("⚙️", "Process Settings", false) { permissionsOpen = true }
-                var attend by remember { mutableStateOf(ShaluModulePrefs.enabled(context, "call_management")) }
-                var announce by remember { mutableStateOf(ShaluModulePrefs.enabled(context, "call_announcement")) }
-                var auto by remember { mutableStateOf(ShaluModulePrefs.enabled(context, "unavailable_auto_attend")) }
-                var caller by remember { mutableStateOf(ShaluModulePrefs.enabled(context, "caller_summary")) }
-                ShaluToggle("📞 Attend / Reject Calls", attend) { attend = it; ShaluModulePrefs.setEnabled(context, "call_management", it) }
-                ShaluToggle("🗣️ Voice Ring Announcement", announce) { announce = it; ShaluModulePrefs.setEnabled(context, "call_announcement", it) }
-                ShaluToggle("🤖 Unavailable Auto-Attend", auto) { auto = it; ShaluModulePrefs.setEnabled(context, "unavailable_auto_attend", it) }
-                ShaluToggle("📝 Caller Name & Summary", caller) { caller = it; ShaluModulePrefs.setEnabled(context, "caller_summary", it) }
-                Text("Android controls call-screening role and call-answer permissions. These switches save preferences; they do not grant those roles.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF8A6D7B))
-            }
+            var attend by remember { mutableStateOf(ShaluModulePrefs.enabled(context, "call_management")) }
+            var announce by remember { mutableStateOf(ShaluModulePrefs.enabled(context, "call_announcement")) }
+            var auto by remember { mutableStateOf(ShaluModulePrefs.enabled(context, "unavailable_auto_attend")) }
+            var caller by remember { mutableStateOf(ShaluModulePrefs.enabled(context, "caller_summary")) }
+            CompactCallControlCard(attend,announce,caller,auto,
+                { attend=it; ShaluModulePrefs.setEnabled(context,"call_management",it) },
+                { announce=it; ShaluModulePrefs.setEnabled(context,"call_announcement",it) },
+                { caller=it; ShaluModulePrefs.setEnabled(context,"caller_summary",it) },
+                { auto=it; ShaluModulePrefs.setEnabled(context,"unavailable_auto_attend",it) })
+            ShaluEmojiPill("⚙️","Process Settings",false) { permissionsOpen=true }
+            Text("Android controls call-screening role and call-answer permissions. These switches save preferences; they do not grant those roles.",style=MaterialTheme.typography.bodySmall,color=Color(0xFFC8B8D8))
         }
+        item { ShaluQuickActions(
+            onHey={ Toast.makeText(context,"Hey Nish! Shalu is here 💗",Toast.LENGTH_SHORT).show() },
+            onBooking={ permissionsOpen=true },onMessages={ permissionsOpen=true }) }
         item {
             ShaluGlassCard {
                 var bubbleEnabled by remember { mutableStateOf(ShaluModulePrefs.enabled(context, "floating_bubble")) }
@@ -428,7 +403,7 @@ private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> 
             }
         }
         item {
-            Text("SHALU v" + BuildConfig.VERSION_NAME, modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 8.dp), textAlign = TextAlign.Center, color = Color(0xFF9B7890), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+            Text("v2.1-neon-velvet", modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 8.dp), textAlign = TextAlign.Center, color = Color(0xFF9B7890), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
         }
     }
 }

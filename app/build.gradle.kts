@@ -21,8 +21,8 @@ android {
         applicationId = "com.shalu.assistant"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "2.0-ui-fix"
+        versionCode = 4
+        versionName = "2.1-neon-velvet"
     }
     signingConfigs {
         create("release") {
@@ -59,7 +59,7 @@ dependencies {
     implementation(platform("androidx.compose:compose-bom:2025.08.00"))
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.ui:ui-text-google-fonts")
+    implementation("androidx.compose.ui:ui-text-google-fonts:1.7.5")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.appcompat:appcompat:1.7.1")
