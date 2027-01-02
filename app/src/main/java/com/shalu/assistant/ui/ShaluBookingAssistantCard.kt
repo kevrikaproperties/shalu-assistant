@@ -3,9 +3,7 @@ package com.shalu.assistant.ui
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.provider.Settings
 import android.view.ViewGroup
-import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.background
@@ -27,170 +25,110 @@ import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import java.net.URLEncoder
 
-private data class BookingKind(val name: String, val emoji: String, val baseUrl: String, val queryLabel: String)
-private val bookingKinds = listOf(
-    BookingKind("Bus", "🚌", "https://www.redbus.in/bus-tickets/", "From and to"),
-    BookingKind("Movies", "🎬", "https://in.bookmyshow.com/explore/movies", "Movie name"),
-    BookingKind("Train", "🚆", "https://www.irctc.co.in/nget/train-search", "From and to"),
-    BookingKind("Flight", "✈️", "https://www.makemytrip.com/flight/search", "From and to"),
-    BookingKind("Food", "🍔", "https://www.swiggy.com/search?query=", "Food item"),
-    BookingKind("Shopping", "🛒", "https://www.amazon.in/s?k=", "Product name")
-)
+private data class BookingKind(val name:String,val emoji:String)
+private val bookingKinds=listOf(BookingKind("Bus","🚌"),BookingKind("Movies","🎬"),BookingKind("Train","🚆"),BookingKind("Flight","✈️"),BookingKind("Food","🍔"),BookingKind("Shopping","🛒"))
+private val bookingProviders=mapOf("Bus" to listOf("RedBus","AbhiBus"),"Movies" to listOf("BookMyShow"),"Train" to listOf("IRCTC"),"Flight" to listOf("MakeMyTrip","IndiGo"),"Food" to listOf("Swiggy","Zomato"),"Shopping" to listOf("Amazon","Flipkart"))
+private fun bookingPrefs(c:Context)=runCatching{
+ val key=MasterKey.Builder(c).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build()
+ EncryptedSharedPreferences.create(c,"shalu_booking_secure",key,EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM)
+}.getOrElse{c.getSharedPreferences("shalu_booking_secure_fallback",Context.MODE_PRIVATE)}
 
-private fun bookingPrefs(context: Context) = runCatching {
-    val master = MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build()
-    EncryptedSharedPreferences.create(
-        context, "shalu_booking_secure",
-        master, EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
-    )
-}.getOrElse { context.getSharedPreferences("shalu_booking_secure_fallback", Context.MODE_PRIVATE) }
+private fun detectBooking(s:String):BookingKind? {
+ val x=s.lowercase()
+ return when {
+  listOf("bus","redbus","abhibus","பஸ்","பேருந்து").any{x.contains(it)}->bookingKinds[0]
+  listOf("movie","cinema","bookmyshow","படம்","சினிமா").any{x.contains(it)}->bookingKinds[1]
+  listOf("train","irctc","ரயில்","ட்ரெயின்").any{x.contains(it)}->bookingKinds[2]
+  listOf("flight","indigo","makemytrip","விமானம்","ஃப்ளைட்").any{x.contains(it)}->bookingKinds[3]
+  listOf("food","swiggy","zomato","சாப்பாடு","உணவு").any{x.contains(it)}->bookingKinds[4]
+  listOf("shop","amazon","flipkart","வாங்க","பொருள்").any{x.contains(it)}->bookingKinds[5]
+  else->null
+ }
+}
 
-@Composable
-fun ShaluBookingAssistantCard() {
-    val context = LocalContext.current
-    val prefs = remember { bookingPrefs(context) }
-    var selected by remember { mutableStateOf<BookingKind?>(null) }
-    var settingsOpen by remember { mutableStateOf(false) }
-    var webUrl by remember { mutableStateOf<String?>(null) }
-    var from by remember { mutableStateOf(prefs.getString("from", "") ?: "") }
-    var to by remember { mutableStateOf(prefs.getString("to", "") ?: "") }
-    var date by remember { mutableStateOf(prefs.getString("date", "") ?: "") }
-    var seat by remember { mutableStateOf(prefs.getString("seat", "Window") ?: "Window") }
-    var query by remember { mutableStateOf("") }
-    var address by remember { mutableStateOf(prefs.getString("address", "") ?: "") }
-    var appChoice by remember { mutableStateOf(prefs.getString("app_${selected?.name}", "") ?: "") }
-
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("⚡ SHALU Booking Assistant", color = Color(0xFF75445D), fontWeight = FontWeight.Bold)
-                Text("Tell me what you need — I’ll prepare the search and guide checkout.", color = Color(0xFF8A6D7B), style = MaterialTheme.typography.bodySmall)
-            }
-            TextButton(onClick = { settingsOpen = true }) { Text("⚙️ Booking Process Settings") }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            bookingKinds.chunked(3).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    row.forEach { kind ->
-                        Column(Modifier.width(88.dp).clickable {
-                            selected = kind
-                            query = ""
-                            appChoice = prefs.getString("app_${kind.name}", "") ?: ""
-                        }, horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(Modifier.size(56.dp).background(Brush.linearGradient(listOf(Color(0xFFFFC5D8), Color(0xFFE6D5F6))), CircleShape), contentAlignment = Alignment.Center) {
-                                Text(kind.emoji, style = MaterialTheme.typography.headlineSmall)
-                            }
-                            Text(kind.name, color = Color(0xFF75445D), fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                }
-            }
-        }
+@Composable fun ShaluBookingAssistantCard() {
+ val c=LocalContext.current
+ val prefs=remember{bookingPrefs(c)}
+ var selected by remember{mutableStateOf<BookingKind?>(null)}
+ var settingsOpen by remember{mutableStateOf(false)}
+ var webUrl by remember{mutableStateOf<String?>(null)}
+ var from by remember{mutableStateOf(prefs.getString("from","").orEmpty())}
+ var to by remember{mutableStateOf(prefs.getString("to","").orEmpty())}
+ var date by remember{mutableStateOf(prefs.getString("date","").orEmpty())}
+ var seat by remember{mutableStateOf(prefs.getString("seat","Window").orEmpty())}
+ var query by remember{mutableStateOf("")}
+ var address by remember{mutableStateOf(prefs.getString("address","").orEmpty())}
+ var request by remember{mutableStateOf("")}
+ var choices by remember{mutableStateOf(bookingKinds.associate{it.name to prefs.getString("app_"+it.name,bookingProviders[it.name]?.firstOrNull()).orEmpty()})}
+ var bookings by remember{mutableStateOf(prefs.getString("my_bookings","").orEmpty())}
+ var webView by remember{mutableStateOf<WebView?>(null)}
+ fun chooseRequest(raw:String) {
+  val kind=detectBooking(raw) ?: return
+  selected=kind
+  val route=Regex("(?i)(?:from|இருந்து)\\s+(.+?)\\s+(?:to|க்கு|செல்ல)\\s+(.+?)(?=\\s+(?:on|date|today|tomorrow|நாளை|இன்று)|$)").find(raw)
+  if(route!=null){from=route.groupValues[1].trim();to=route.groupValues[2].trim()}
+  Regex("(?i)\\b(?:today|tomorrow|\\d{1,2}[-/]\\d{1,2}(?:[-/]\\d{2,4})?)\\b|நாளை|இன்று").find(raw)?.value?.let{date=it}
+  query=raw
+ }
+ Column(verticalArrangement=Arrangement.spacedBy(11.dp)) {
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
+   Column(Modifier.weight(1f)){Text("⚡ SHALU Booking Assistant",color=Color(0xFF75445D),fontWeight=FontWeight.Bold);Text("Tamil / Tanglish / English — type or use voice input.",color=Color(0xFF8A6D7B),style=MaterialTheme.typography.bodySmall)}
+   TextButton(onClick={settingsOpen=true}){Text("⚙️ Settings")}
+  }
+  OutlinedTextField(request,{request=it},modifier=Modifier.fillMaxWidth(),label={Text("Booking request")},placeholder={Text("Chennai to Coimbatore bus tomorrow / நாளைக்கு train")},minLines=2)
+  Button(onClick={if(detectBooking(request)!=null)chooseRequest(request) else android.widget.Toast.makeText(c,"Please mention bus, train, flight, movie, food or shopping",android.widget.Toast.LENGTH_SHORT).show()},modifier=Modifier.fillMaxWidth()){Text("Understand and prepare")}
+  bookingKinds.chunked(3).forEach{row->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){row.forEach{kind->Column(Modifier.width(88.dp).clickable{selected=kind;query="";choices=choices.toMutableMap().also{it[kind.name]=prefs.getString("app_"+kind.name,bookingProviders[kind.name]?.firstOrNull()).orEmpty()}},horizontalAlignment=Alignment.CenterHorizontally){Box(Modifier.size(54.dp).background(Brush.linearGradient(listOf(Color(0xFFFFC5D8),Color(0xFFE6D5F6))),CircleShape),contentAlignment=Alignment.Center){Text(kind.emoji,style=MaterialTheme.typography.headlineSmall)};Text(kind.name,color=Color(0xFF75445D),fontWeight=FontWeight.SemiBold)}}}}
+  Text("My Bookings / Orders",fontWeight=FontWeight.Bold,color=Color(0xFF75445D))
+  if(bookings.isBlank())Text("Booking confirmations will appear here when matching notifications arrive.",style=MaterialTheme.typography.bodySmall,color=Color(0xFF8A6D7B))
+  else bookings.split("\n").filter{it.isNotBlank()}.take(12).forEach{line->Text("• $line",modifier=Modifier.fillMaxWidth().background(Color.White.copy(alpha=.8f),RoundedCornerShape(12.dp)).padding(9.dp),style=MaterialTheme.typography.bodySmall,color=Color(0xFF75445D))}
+ }
+ selected?.let{kind->
+  val providers=bookingProviders[kind.name].orEmpty()
+  var expanded by remember(kind.name){mutableStateOf(false)}
+  AlertDialog(onDismissRequest={selected=null},title={Text("${kind.emoji} ${kind.name} booking")},text={
+   Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+    ExposedDropdownMenuBox(expanded=expanded,onExpandedChange={expanded=it}){
+     OutlinedTextField(choices[kind.name].orEmpty(),{},readOnly=true,modifier=Modifier.menuAnchor().fillMaxWidth(),label={Text("Preferred app")},trailingIcon={ExposedDropdownMenuDefaults.TrailingIcon(expanded)})
+     ExposedDropdownMenu(expanded=expanded,onDismissRequest={expanded=false}){providers.forEach{p->DropdownMenuItem(text={Text(p)},onClick={choices=choices.toMutableMap().also{it[kind.name]=p};expanded=false})}}
     }
-
-    selected?.let { kind ->
-        AlertDialog(
-            onDismissRequest = { selected = null },
-            title = { Text("${kind.emoji} ${kind.name} with Shalu") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("I’ll use your saved details where available. Check everything before continuing.")
-                    if (kind.name in listOf("Bus", "Train", "Flight")) {
-                        OutlinedTextField(from, { from = it }, label = { Text("From") }, singleLine = true)
-                        OutlinedTextField(to, { to = it }, label = { Text("To") }, singleLine = true)
-                        OutlinedTextField(date, { date = it }, label = { Text("Travel date (DD-MM-YYYY)") }, singleLine = true)
-                        OutlinedTextField(seat, { seat = it }, label = { Text("Preferred seat / class") }, singleLine = true)
-                    } else if (kind.name == "Movies") {
-                        OutlinedTextField(query, { query = it }, label = { Text("Movie name") }, singleLine = true)
-                        OutlinedTextField(date, { date = it }, label = { Text("Date / showtime preference") }, singleLine = true)
-                        OutlinedTextField(seat, { seat = it }, label = { Text("Preferred seat") }, singleLine = true)
-                    } else {
-                        OutlinedTextField(query, { query = it }, label = { Text(if (kind.name == "Food") "Food / restaurant / item" else "Product name") }, singleLine = true)
-                        OutlinedTextField(address, { address = it }, label = { Text("Saved delivery address") }, minLines = 2)
-                    }
-                    Text("Payment and OTP remain under your control.", color = Color(0xFF438A65), style = MaterialTheme.typography.bodySmall)
-                }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    prefs.edit().putString("from", from).putString("to", to).putString("date", date)
-                        .putString("seat", seat).putString("address", address).apply()
-                    val term = if (kind.name in listOf("Bus", "Train", "Flight")) "$from $to $date $seat" else "$query $date $seat"
-                    val encoded = URLEncoder.encode(term.trim(), "UTF-8")
-                    val url = when (kind.name) {
-                        "Bus" -> "https://www.redbus.in/bus-tickets/$encoded"
-                        "Train" -> "https://www.irctc.co.in/nget/train-search"
-                        "Flight" -> "https://www.makemytrip.com/flight/search?itinerary=$encoded"
-                        "Movies" -> "https://in.bookmyshow.com/explore/movies"
-                        "Food" -> "https://www.swiggy.com/search?query=$encoded"
-                        else -> "https://www.amazon.in/s?k=$encoded"
-                    }
-                    webUrl = url
-                    selected = null
-                }) { Text("Prepare booking") }
-            },
-            dismissButton = { TextButton(onClick = { selected = null }) { Text("Cancel") } }
-        )
+    if(kind.name in listOf("Bus","Train","Flight")){OutlinedTextField(from,{from=it},label={Text("From")});OutlinedTextField(to,{to=it},label={Text("To")});OutlinedTextField(date,{date=it},label={Text("Date")});OutlinedTextField(seat,{seat=it},label={Text("Seat / class")})}
+    else{OutlinedTextField(query,{query=it},label={Text(if(kind.name=="Movies")"Movie name" else if(kind.name=="Food")"Food / item" else "Product")});OutlinedTextField(date,{date=it},label={Text("Date / preference")});if(kind.name in listOf("Food","Shopping"))OutlinedTextField(address,{address=it},label={Text("Delivery address")})}
+    Text("Payment and OTP remain under your control.",color=Color(0xFF438A65),style=MaterialTheme.typography.bodySmall)
+   }
+  },confirmButton={Button(onClick={
+   val provider=choices[kind.name].orEmpty()
+   prefs.edit().putString("from",from).putString("to",to).putString("date",date).putString("seat",seat).putString("address",address).putString("app_"+kind.name,provider).apply()
+   val term=URLEncoder.encode(if(kind.name in listOf("Bus","Train","Flight"))"$from $to $date $seat" else "$query $date","UTF-8")
+   webUrl=when(provider){"AbhiBus"->"https://www.abhibus.com/";"IRCTC"->"https://www.irctc.co.in/nget/train-search";"IndiGo"->"https://www.goindigo.in/";"BookMyShow"->"https://in.bookmyshow.com/explore/movies";"Zomato"->"https://www.zomato.com/";"Flipkart"->"https://www.flipkart.com/search?q=$term";"MakeMyTrip"->"https://www.makemytrip.com/flight/search?itinerary=$term";"Swiggy"->"https://www.swiggy.com/search?query=$term";else->when(kind.name){"Bus"->"https://www.redbus.in/bus-tickets/$term";"Train"->"https://www.irctc.co.in/nget/train-search";"Flight"->"https://www.makemytrip.com/flight/search?itinerary=$term";"Movies"->"https://in.bookmyshow.com/explore/movies";"Food"->"https://www.swiggy.com/search?query=$term";else->"https://www.amazon.in/s?k=$term"}}
+   selected=null
+  }){Text("Prepare booking")}},dismissButton={TextButton(onClick={selected=null}){Text("Cancel")}})
+ }
+ if(settingsOpen){
+  AlertDialog(onDismissRequest={settingsOpen=false},title={Text("Booking Process Settings")},text={
+   Column(verticalArrangement=Arrangement.spacedBy(7.dp)){
+    Text("Preferred app by category",fontWeight=FontWeight.Bold)
+    bookingKinds.forEach{kind->
+     var expanded by remember(kind.name){mutableStateOf(false)}
+     ExposedDropdownMenuBox(expanded=expanded,onExpandedChange={expanded=it}){
+      OutlinedTextField(choices[kind.name].orEmpty(),{},readOnly=true,modifier=Modifier.menuAnchor().fillMaxWidth(),label={Text(kind.name)},trailingIcon={ExposedDropdownMenuDefaults.TrailingIcon(expanded)})
+      ExposedDropdownMenu(expanded=expanded,onDismissRequest={expanded=false}){bookingProviders[kind.name].orEmpty().forEach{p->DropdownMenuItem(text={Text(p)},onClick={choices=choices.toMutableMap().also{it[kind.name]=p};expanded=false})}}
+     }
     }
-
-    if (settingsOpen) {
-        AlertDialog(
-            onDismissRequest = { settingsOpen = false },
-            title = { Text("⚙️ Booking Process Settings") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val accessibilityEnabled = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)?.contains(context.packageName) == true
-                    val autofillEnabled = Settings.Secure.getString(context.contentResolver, "autofill_service").orEmpty().isNotBlank()
-                    Text("Accessibility: ${if (accessibilityEnabled) "Enabled" else "Not enabled"}")
-                    Text("Android Autofill: ${if (autofillEnabled) "Configured" else "Not configured"}")
-                    Text("Passenger defaults: ${if (from.isBlank() && to.isBlank()) "Not saved" else "$from → $to"}")
-                    Text("Delivery address: ${if (address.isBlank()) "Not saved" else "Saved on this device"}")
-                    Text("Preferred seat / class: $seat")
-                    Text("Preferred app: default provider links (changeable per category in a future provider-specific integration).", style = MaterialTheme.typography.bodySmall)
-                    OutlinedTextField(from, { from = it }, label = { Text("Default home / From location") }, singleLine = true)
-                    OutlinedTextField(to, { to = it }, label = { Text("Frequent destination") }, singleLine = true)
-                    OutlinedTextField(seat, { seat = it }, label = { Text("Preferred seat / class") }, singleLine = true)
-                    OutlinedTextField(address, { address = it }, label = { Text("Delivery address") }, minLines = 2)
-                }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    prefs.edit().putString("from", from).putString("to", to).putString("seat", seat).putString("address", address).apply()
-                    settingsOpen = false
-                }) { Text("Save securely") }
-            },
-            dismissButton = {
-                TextButton(onClick = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) { Text("Enable Accessibility") }
-            }
-        )
-    }
-
-    webUrl?.let { url ->
-        AlertDialog(
-            onDismissRequest = { webUrl = null },
-            title = { Text("SHALU checkout assistant") },
-            text = {
-                Column(Modifier.fillMaxWidth().height(480.dp)) {
-                    Text("Review search results and continue on the provider site. SHALU does not submit payment or OTP.", style = MaterialTheme.typography.bodySmall)
-                    AndroidView(
-                        modifier = Modifier.fillMaxSize(),
-                        factory = { ctx ->
-                            WebView(ctx).apply {
-                                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-                                this.settings.javaScriptEnabled = true
-                                this.settings.domStorageEnabled = true
-                                webViewClient = WebViewClient()
-                                webChromeClient = WebChromeClient()
-                                loadUrl(url)
-                            }
-                        },
-                        update = { }
-                    )
-                }
-            },
-            confirmButton = { TextButton(onClick = { webUrl = null }) { Text("Close") } },
-            dismissButton = { TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))); webUrl = null }) { Text("Open provider app") } }
-        )
-    }
+    OutlinedTextField(from,{from=it},label={Text("Default From")});OutlinedTextField(to,{to=it},label={Text("Default To")});OutlinedTextField(seat,{seat=it},label={Text("Seat / class")});OutlinedTextField(address,{address=it},label={Text("Delivery address")})
+   }
+  },confirmButton={Button(onClick={val e=prefs.edit().putString("from",from).putString("to",to).putString("seat",seat).putString("address",address);choices.forEach{(k,v)->e.putString("app_"+k,v)};e.apply();settingsOpen=false}){Text("Save preferences")}},dismissButton={TextButton(onClick={settingsOpen=false}){Text("Close")}})
+ }
+ webUrl?.let{url->
+  AlertDialog(onDismissRequest={webView?.destroy();webView=null;webUrl=null},title={Text("SHALU checkout assistant")},text={
+   Column(Modifier.fillMaxWidth().height(470.dp)){
+    Text("Tap Autofill to fill recognised profile fields. Payment and OTP are never filled.",style=MaterialTheme.typography.bodySmall)
+    Button(onClick={
+     val name=prefs.getString("profile_name","").orEmpty();val phone=prefs.getString("profile_phone","").orEmpty();val email=prefs.getString("profile_email","").orEmpty();val addr=prefs.getString("address","").orEmpty()
+     val js="""(function(){var v={name:${org.json.JSONObject.quote(name)},phone:${org.json.JSONObject.quote(phone)},email:${org.json.JSONObject.quote(email)},address:${org.json.JSONObject.quote(addr)}};document.querySelectorAll('input:not([type=password]):not([autocomplete*=cc-]),textarea').forEach(function(e){var k=((e.name||'')+' '+(e.id||'')+' '+(e.placeholder||'')+' '+(e.autocomplete||'')).toLowerCase();var x=/phone|mobile|tel/.test(k)?v.phone:/email/.test(k)?v.email:/address|street/.test(k)?v.address:/name|first|last/.test(k)?v.name:'';if(x){e.focus();e.value=x;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));}});return 'Profile autofill complete';})()"""
+     webView?.evaluateJavascript(js,null)
+    },modifier=Modifier.fillMaxWidth()){Text("Autofill profile")}
+    AndroidView(modifier=Modifier.fillMaxSize(),factory={ctx->WebView(ctx).apply{layoutParams=ViewGroup.LayoutParams(-1,-1);settings.javaScriptEnabled=true;settings.domStorageEnabled=true;webViewClient=WebViewClient();webView=this;loadUrl(url)}},update={webView=it})
+   }
+  },confirmButton={TextButton(onClick={webView?.destroy();webView=null;webUrl=null}){Text("Close")}},dismissButton={TextButton(onClick={c.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)));webUrl=null}){Text("Open app")}})
+ }
 }
