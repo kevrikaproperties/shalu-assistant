@@ -77,12 +77,14 @@ private fun detectBooking(s:String):BookingKind? {
  }
  val speechController=remember(c){SpeechInputController(c)}
  DisposableEffect(speechController){onDispose{speechController.release()}}
+ val micPermissionLauncher=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->
+  if(granted) speechController.start(java.util.Locale.getDefault().toLanguageTag(),onResult={spoken->request=spoken;chooseRequest(spoken)},onFailure={android.widget.Toast.makeText(c,it,android.widget.Toast.LENGTH_SHORT).show()},onListening={})
+ }
  fun startBookingVoice(){
   if(ContextCompat.checkSelfPermission(c,android.Manifest.permission.RECORD_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED){
    speechController.start(java.util.Locale.getDefault().toLanguageTag(),onResult={spoken->request=spoken;chooseRequest(spoken)},onFailure={android.widget.Toast.makeText(c,it,android.widget.Toast.LENGTH_SHORT).show()},onListening={})
   } else micPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
  }
- val micPermissionLauncher=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->if(granted)startBookingVoice()}
  Column(verticalArrangement=Arrangement.spacedBy(11.dp)) {
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
    Column(Modifier.weight(1f)){Text("⚡ SHALU Booking Assistant",color=Color(0xFF75445D),fontWeight=FontWeight.Bold);Text("Tamil / Tanglish / English — type or use voice input.",color=Color(0xFF8A6D7B),style=MaterialTheme.typography.bodySmall)}
