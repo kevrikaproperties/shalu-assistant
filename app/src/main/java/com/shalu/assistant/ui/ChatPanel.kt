@@ -112,7 +112,7 @@ fun ChatPanel(userId:String){
   OutlinedTextField(value=draft,onValueChange={draft=it},modifier=Modifier.fillMaxWidth(),
    label={Text("Message SHALU")},minLines=2,maxLines=4)
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-   Button(enabled=draft.isNotBlank()&&!busy&&userId.isNotBlank(),onClick={
+   Button(enabled=draft.isNotBlank()&&!busy,onClick={
     val textToSend=draft.trim();val modeToSend=conversationMode
     draft="";busy=true;status="SHALU is thinking…"
     scope.launch{

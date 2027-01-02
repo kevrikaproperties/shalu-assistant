@@ -65,27 +65,46 @@ fun ShaluWorkspaceTabs(personalContent: @Composable () -> Unit) {
                     Text("SHALU • Personal", style = MaterialTheme.typography.headlineSmall, color = Color(0xFF91486D))
                     ChatPanel(userId = FirebaseAuth.getInstance().currentUser?.uid.orEmpty())
                 }
-                2 -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                2 -> Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text("Explore", style = MaterialTheme.typography.headlineSmall, color = Color(0xFF91486D))
-                    LazyVerticalGrid(GridCells.Fixed(2), modifier = Modifier.fillMaxWidth().height(250.dp), userScrollEnabled = false, verticalArrangement = Arrangement.spacedBy(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Small ideas and tools to grow together.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         items(listOf("Lists and debates", "Food and drink", "Personality traits", "Travel and vacation")) { item ->
+                            val tileColor = when (item) {
+                                "Lists and debates" -> Color(0xFFECE5FA)
+                                "Food and drink" -> Color(0xFFFFE8DE)
+                                "Personality traits" -> Color(0xFFE4F2E8)
+                                else -> Color(0xFFFFEFCF)
+                            }
                             Card(
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
-                                colors = CardDefaults.cardColors(containerColor = when(item) {
-                                    "Lists and debates" -> Color(0xFFECE5FA)
-                                    "Food and drink" -> Color(0xFFFFE8DE)
-                                    "Personality traits" -> Color(0xFFE4F2E8)
-                                    else -> Color(0xFFFFEFCF)
-                                })
-                            ) { Box(Modifier.fillMaxWidth().height(116.dp).padding(14.dp), contentAlignment = Alignment.Center) {
-                                Text(item, color = Color(0xFF493B48), fontWeight = FontWeight.SemiBold)
-                            } }
+                                modifier = Modifier.fillMaxWidth().height(164.dp),
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+                                colors = CardDefaults.cardColors(containerColor = tileColor),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                            ) {
+                                Column(
+                                    Modifier.fillMaxSize().padding(16.dp),
+                                    verticalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        when (item) {
+                                            "Lists and debates" -> "💬"
+                                            "Food and drink" -> "🍓"
+                                            "Personality traits" -> "🌱"
+                                            else -> "✈️"
+                                        },
+                                        style = MaterialTheme.typography.headlineMedium
+                                    )
+                                    Text(item, color = Color(0xFF493B48), fontWeight = FontWeight.SemiBold)
+                                }
+                            }
                         }
                     }
-                    EnglishMessageTranslator()
-                    B1ToolsPanel()
-                    BookingAssistantSection()
-                    FriendsFunMode()
                 }
                 3 -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Our List", style = MaterialTheme.typography.headlineSmall, color = Color(0xFF91486D))

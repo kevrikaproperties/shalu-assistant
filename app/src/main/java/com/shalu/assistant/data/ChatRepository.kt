@@ -19,7 +19,7 @@ class ChatRepository(context:Context){
  private val justUsMessages=JustUsChatDatabase.get(appContext).chatMessageDao()
  private val workMessages=WorkChatDatabase.get(appContext).chatMessageDao()
  private val memories=ShaluDatabase.get(appContext).memoryDao()
- private val firestore=FirebaseFirestore.getInstance()
+ private val firestore by lazy { FirebaseFirestore.getInstance() }
  private val engine=GeminiChatEngine()
  private fun messagesFor(mode:ShaluConversationMode):ChatMessageDao=
   if(mode==ShaluConversationMode.WORK) workMessages else justUsMessages
