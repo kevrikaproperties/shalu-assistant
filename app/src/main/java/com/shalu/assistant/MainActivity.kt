@@ -188,12 +188,12 @@ private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> 
                     }
                     Text("Vanakkam! ❤️", style = MaterialTheme.typography.titleLarge, color = Color(0xFF85415F))
                     Text("I'm here with you. What shall we do today?", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF604B58))
-                    Button(
-                        onClick = { /* Chat is opened from the dedicated bottom tab. */ },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
+                    Box(
+                        Modifier.fillMaxWidth().height(44.dp)
+                            .background(Color(0xFFE86F91), androidx.compose.foundation.shape.RoundedCornerShape(50)),
+                        contentAlignment = androidx.compose.ui.Alignment.Center
                     ) {
-                        Text("♡  A little time together")
+                        Text("♡  A little time together", color = Color.White, style = MaterialTheme.typography.labelLarge)
                     }
                     Text("Tap Chat below to talk with SHALU", style = MaterialTheme.typography.labelSmall, color = Color(0xFF91486D))
                 }
