@@ -8,6 +8,8 @@ import java.io.File
 import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -18,7 +20,7 @@ class TamilEnglishVoiceController(context:Context):TextToSpeech.OnInitListener{
  override fun onInit(status:Int){
   ready=status==TextToSpeech.SUCCESS
   if(ready){
-   engine?.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+   engine?.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
    engine?.setPitch(0.98f);engine?.setSpeechRate(0.88f)
   }
@@ -29,6 +31,28 @@ class TamilEnglishVoiceController(context:Context):TextToSpeech.OnInitListener{
   val result=engine?.setLanguage(locale)?:TextToSpeech.ERROR
   if(result>=TextToSpeech.LANG_AVAILABLE)engine?.speak(text.trim(),TextToSpeech.QUEUE_FLUSH,null,"shalu_voice")
   else{engine?.language=Locale.getDefault();engine?.speak(text.trim(),TextToSpeech.QUEUE_FLUSH,null,"shalu_voice_fallback")}
+ }
+ suspend fun speakReliable(text:String,tamil:Boolean=false):Boolean {
+  if(text.isBlank()) return false
+  val initialized=withTimeoutOrNull(12000L){while(!ready&&engine!=null) delay(40L);ready} ?: false
+  if(!initialized) return false
+  val local=engine ?: return false
+  val locale=if(tamil) Locale("ta","IN") else Locale("en","IN")
+  if(local.setLanguage(locale)<TextToSpeech.LANG_AVAILABLE) local.language=Locale.getDefault()
+  return withContext(Dispatchers.Main) {
+   suspendCancellableCoroutine { continuation ->
+    val id="shalu_speech_${UUID.randomUUID()}"
+    local.setOnUtteranceProgressListener(object:UtteranceProgressListener(){
+     override fun onStart(utteranceId:String)=Unit
+     override fun onDone(utteranceId:String){if(utteranceId==id&&continuation.isActive)continuation.resume(true)}
+     override fun onError(utteranceId:String){if(utteranceId==id&&continuation.isActive)continuation.resume(false)}
+     override fun onError(utteranceId:String,errorCode:Int){if(utteranceId==id&&continuation.isActive)continuation.resume(false)}
+    })
+    val result=local.speak(text.trim(),TextToSpeech.QUEUE_FLUSH,null,id)
+    if(result!=TextToSpeech.SUCCESS&&continuation.isActive)continuation.resume(false)
+    continuation.invokeOnCancellation{runCatching{local.stop()}}
+   }
+  }
  }
  suspend fun synthesizeToFile(text:String,tamil:Boolean,destination:File):Boolean{
   if(text.isBlank())return false
