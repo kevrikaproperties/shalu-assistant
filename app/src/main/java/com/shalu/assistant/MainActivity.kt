@@ -10,7 +10,12 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.draw.graphicsLayer
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.core.content.ContextCompat
+import android.net.Uri
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.BorderStroke
@@ -278,7 +283,7 @@ private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> 
         shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = .78f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Brush.linearGradient(listOf(Color(0xFFFFB8D0), Color.White, Color(0xFFEAD7F5)))
+        border = androidx.compose.foundation.BorderStroke(1.dp, Brush.linearGradient(listOf(Color(0xFFFFB8D0), Color.White, Color(0xFFEAD7F5))))
     ) { Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(11.dp), content = content) }
 }
 @Composable private fun ShaluStatusPill(label: String) {
