@@ -1,4 +1,17 @@
 package com.shalu.assistant
+import com.shalu.assistant.modules.ShaluModulePrefs
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.Lifecycle
+import androidx.core.app.NotificationManagerCompat
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.graphicsLayer
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 
 import android.content.Intent
 import android.os.Build
@@ -139,126 +152,213 @@ private fun PersonalHome(voice: NeuralVoiceController?, onSignOut: () -> Unit) {
 @Composable
 private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> Unit) {
     val context = LocalContext.current
-    val repo = remember { ReminderRepository(context) }
-    val reminders by repo.observe().collectAsState(initial = emptyList())
-    val active = reminders.filter { !it.completed }.sortedBy { it.dueAtMillis }
-
+    var permissionsOpen by remember { mutableStateOf(false) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var refresh by remember { mutableIntStateOf(0) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) refresh++ }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val homePhoto = remember {
+        context.resources.getIdentifier("shalu_home_realistic", "drawable", context.packageName)
+            .takeIf { it != 0 } ?: R.drawable.shalu_avatar_main
+    }
+    val cutePhoto = remember {
+        context.resources.getIdentifier("shalu_cute_smart", "drawable", context.packageName)
+            .takeIf { it != 0 } ?: homePhoto
+    }
+    val mesh = Brush.linearGradient(listOf(Color(0xFFFFF0F5), Color(0xFFFCE4EC), Color(0xFFF3E5F5), Color(0xFFFFF0F5)))
+    if (permissionsOpen) {
+        ShaluPermissionsHub(refresh) { permissionsOpen = false }
+        return
+    }
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = Modifier.fillMaxSize().background(mesh),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-            ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column {
-                    Text("Today", style = MaterialTheme.typography.headlineMedium, color = Color(0xFF91486D))
-                    Text("Let's grow together • SHALU Personal", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                    Text("Today, Nish 💜", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Color(0xFF81465F))
+                    Text("Your little corner with Shalu", color = Color(0xFF8E6C7D))
                 }
-                TextButton(onClick = onSignOut) { Text("Sign out") }
+                ShaluEmojiPill("🚪", "Sign out", false, onSignOut)
             }
         }
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE5EF)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
-                Column(
-                    Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
-                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
-                        Box(
-                            Modifier.size(158.dp)
-                                .background(
-                                    androidx.compose.ui.graphics.Brush.sweepGradient(
-                                        listOf(Color(0xFFFF7298), Color(0xFFFFC3D4), Color(0xFFBFA6E8), Color(0xFFFF7298))
-                                    ),
-                                    androidx.compose.foundation.shape.CircleShape
-                                ).padding(6.dp)
-                                .background(Color(0xFFFFF8FB), androidx.compose.foundation.shape.CircleShape)
-                                .padding(5.dp)
-                        ) {
-                            com.shalu.assistant.ui.ShaluAvatar("today", Modifier.fillMaxSize(), "Original SHALU portrait")
-                        }
-                    }
-                    Text("Vanakkam! ❤️", style = MaterialTheme.typography.titleLarge, color = Color(0xFF85415F))
-                    Text("I'm here with you. What shall we do today?", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF604B58))
-                    Box(
-                        Modifier.fillMaxWidth().height(44.dp)
-                            .background(Color(0xFFE86F91), androidx.compose.foundation.shape.RoundedCornerShape(50)),
-                        contentAlignment = androidx.compose.ui.Alignment.Center
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.fillMaxWidth().height(244.dp).background(
+                    Brush.linearGradient(listOf(Color(0xFFFF91B5), Color(0xFFE7B9F0), Color(0xFFFFD5E2))),
+                    RoundedCornerShape(32.dp)
+                ).padding(5.dp)) {
+                    Image(
+                        painter = painterResource(homePhoto),
+                        contentDescription = "SHALU realistic home portrait",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp))
+                    )
+                    Row(
+                        Modifier.align(Alignment.BottomStart).padding(12.dp)
+                            .background(Color.White.copy(alpha = .82f), RoundedCornerShape(50))
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("♡  A little time together", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                        Box(Modifier.size(9.dp).background(Color(0xFF36B879), CircleShape))
+                        Spacer(Modifier.width(7.dp))
+                        Text("Ready for you", color = Color(0xFF4B6657), fontWeight = FontWeight.SemiBold)
                     }
-                    Text("Tap Chat below to talk with SHALU", style = MaterialTheme.typography.labelSmall, color = Color(0xFF91486D))
                 }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "Hi Nish nan than un shalu💜, unakaka nan iruken 🙋",
+                    modifier = Modifier.fillMaxWidth().background(Color.White.copy(alpha = .82f), RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 13.dp),
+                    color = Color(0xFF854B69), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center
+                )
             }
         }
         item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text("Today at a glance", style = MaterialTheme.typography.titleMedium, color = Color(0xFF75445D))
-                Text("${active.size} pending", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
+            ShaluGlassCard {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("📞 Call Control & Smart Answer", fontWeight = FontWeight.Bold, color = Color(0xFF75445D), modifier = Modifier.weight(1f))
+                    ShaluStatusPill("⚪ Off")
+                }
+                ShaluEmojiPill("⚙️", "Process Settings", false) { permissionsOpen = true }
+                var attend by remember { mutableStateOf(ShaluModulePrefs.enabled(context, "call_management")) }
+                var announce by remember { mutableStateOf(ShaluModulePrefs.enabled(context, "call_announcement")) }
+                var auto by remember { mutableStateOf(ShaluModulePrefs.enabled(context, "unavailable_auto_attend")) }
+                var caller by remember { mutableStateOf(ShaluModulePrefs.enabled(context, "caller_summary")) }
+                ShaluToggle("📞 Attend / Reject Calls", attend) { attend = it; ShaluModulePrefs.setEnabled(context, "call_management", it) }
+                ShaluToggle("🗣️ Voice Ring Announcement", announce) { announce = it; ShaluModulePrefs.setEnabled(context, "call_announcement", it) }
+                ShaluToggle("🤖 Unavailable Auto-Attend", auto) { auto = it; ShaluModulePrefs.setEnabled(context, "unavailable_auto_attend", it) }
+                ShaluToggle("📝 Caller Name & Summary", caller) { caller = it; ShaluModulePrefs.setEnabled(context, "caller_summary", it) }
+                Text("Android controls call-screening role and call-answer permissions. These switches save preferences; they do not grant those roles.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF8A6D7B))
             }
         }
         item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Card(
-                    modifier = Modifier.weight(1f),
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFF0E9FB))
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("💧", style = MaterialTheme.typography.titleLarge)
-                        Text("Water break", style = MaterialTheme.typography.titleSmall, color = Color(0xFF57456D))
-                        Text("Stay hydrated", style = MaterialTheme.typography.bodySmall, color = Color(0xFF655B6D))
-                    }
+            ShaluGlassCard {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("💬 All Messages Access", fontWeight = FontWeight.Bold, color = Color(0xFF75445D), modifier = Modifier.weight(1f))
+                    ShaluStatusPill(if (NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)) "🟢 Active" else "⚪ Off")
                 }
-                Card(
-                    modifier = Modifier.weight(1f),
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F3E9))
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("🌿", style = MaterialTheme.typography.titleLarge)
-                        Text("Small steps", style = MaterialTheme.typography.titleSmall, color = Color(0xFF45634A))
-                        Text("One thing at a time", style = MaterialTheme.typography.bodySmall, color = Color(0xFF536B57))
-                    }
+                ShaluEmojiPill("⚙️", "Process Settings", false) { permissionsOpen = true }
+                var read by remember { mutableStateOf(ShaluModulePrefs.enabled(context, "notification_read_aloud")) }
+                var reply by remember { mutableStateOf(ShaluModulePrefs.enabled(context, "smart_auto_reply")) }
+                var direct by remember { mutableStateOf(ShaluModulePrefs.enabled(context, "direct_reply")) }
+                ShaluToggle("🔊 Read Messages Aloud", read) { read = it; ShaluModulePrefs.setEnabled(context, "notification_read_aloud", it) }
+                ShaluToggle("💌 Smart Auto-Reply", reply) { reply = it; ShaluModulePrefs.setEnabled(context, "smart_auto_reply", it) }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ShaluEmojiPill("🤔", "Ask Before Sending", !direct) { direct = false; ShaluModulePrefs.setEnabled(context, "direct_reply", false) }
+                    ShaluEmojiPill("⚡", "Direct Reply", direct) { direct = true; ShaluModulePrefs.setEnabled(context, "direct_reply", true) }
                 }
+                Text("Message reading uses Android Notification Access. Sending replies depends on each app exposing a supported RemoteInput action.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF8A6D7B))
             }
         }
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White)
-            ) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Your reminders", style = MaterialTheme.typography.titleMedium, color = Color(0xFF75445D))
-                    if (active.isEmpty()) {
-                        Text("No pending reminders. Take today at your own pace.", style = MaterialTheme.typography.bodyMedium)
-                    } else {
-                        active.take(4).forEach { item ->
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                            ) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(item.title, style = MaterialTheme.typography.titleSmall)
-                                    Text(DateFormat.getDateTimeInstance().format(Date(item.dueAtMillis)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+            ShaluGlassCard {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("⚡ Quick Booking & Shopping", fontWeight = FontWeight.Bold, color = Color(0xFF75445D), modifier = Modifier.weight(1f))
+                    ShaluEmojiPill("⚙️", "Process Settings", false) { permissionsOpen = true }
+                }
+                val apps = listOf(
+                    Triple("🚌", "Bus", "https://www.redbus.in/"),
+                    Triple("🎬", "Movies", "https://in.bookmyshow.com/"),
+                    Triple("🚆", "Train", "https://www.irctc.co.in/"),
+                    Triple("✈️", "Flight", "https://www.makemytrip.com/"),
+                    Triple("🍔", "Food", "https://www.swiggy.com/"),
+                    Triple("🛒", "Shop", "https://www.amazon.in/")
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    apps.chunked(3).forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            row.forEach { (emoji, label, url) ->
+                                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(82.dp).clickable {
+                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                                }) {
+                                    Box(Modifier.size(56.dp).background(Brush.linearGradient(listOf(Color(0xFFFFC5D8), Color(0xFFE6D5F6))), CircleShape).padding(2.dp).background(Color.White.copy(alpha=.85f), CircleShape), contentAlignment = Alignment.Center) {
+                                        Text(emoji, style = MaterialTheme.typography.headlineSmall)
+                                    }
+                                    Spacer(Modifier.height(5.dp))
+                                    Text(label, color = Color(0xFF75445D), fontWeight = FontWeight.SemiBold)
                                 }
-                                Text("♡", color = Color(0xFFE86F91))
                             }
                         }
                     }
                 }
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(54.dp).background(Brush.linearGradient(listOf(Color(0xFFFF8FB2), Color(0xFFCE9DEB))), CircleShape).padding(3.dp).background(Color.White, CircleShape).padding(2.dp)) {
+                    Image(painter = painterResource(cutePhoto), contentDescription = "SHALU cute smart portrait", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(CircleShape))
+                }
+                Spacer(Modifier.width(8.dp))
+                Text("Your cute smart Shalu ✨", color = Color(0xFF854B69), fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+@Composable private fun ShaluGlassCard(content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = .78f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Brush.linearGradient(listOf(Color(0xFFFFB8D0), Color.White, Color(0xFFEAD7F5)))
+    ) { Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(11.dp), content = content) }
+}
+@Composable private fun ShaluStatusPill(label: String) {
+    Text(label, modifier = Modifier.background(Color.White.copy(alpha=.75f), RoundedCornerShape(50)).padding(horizontal=11.dp, vertical=7.dp), color=Color(0xFF63866D), fontWeight=FontWeight.SemiBold)
+}
+@Composable private fun ShaluEmojiPill(emoji: String, label: String, active: Boolean, onClick: () -> Unit) {
+    var pressed by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(if (pressed) .96f else 1f, label = "shaluPillScale")
+    Surface(
+        modifier = Modifier.graphicsLayer { scaleX=scale; scaleY=scale }.clickable { pressed=true; onClick(); pressed=false },
+        shape = RoundedCornerShape(50),
+        color = if(active) Color(0xFFFFC5D9) else Color.White.copy(alpha=.82f),
+        shadowElevation = 3.dp
+    ) { Text("$emoji $label", modifier=Modifier.padding(horizontal=13.dp, vertical=9.dp), color=Color(0xFF75445D), fontWeight=FontWeight.SemiBold) }
+}
+@Composable private fun ShaluToggle(label: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
+    var pressed by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(if(pressed) .97f else 1f, label="shaluToggleScale")
+    Row(Modifier.fillMaxWidth().graphicsLayer { scaleX=scale; scaleY=scale }.clickable { pressed=true; onChecked(!checked); pressed=false }.background(if(checked) Color(0xFFFFE1EC) else Color.White.copy(alpha=.55f), RoundedCornerShape(50)).padding(horizontal=13.dp, vertical=9.dp), verticalAlignment=Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), color=Color(0xFF714B5F), fontWeight=FontWeight.Medium)
+        Switch(checked, onChecked)
+    }
+}
+@Composable private fun ShaluPermissionsHub(refresh: Int, onBack: () -> Unit) {
+    val c = LocalContext.current
+    val rows = listOf(
+        Triple("📞 Phone / Call screening", android.Manifest.permission.READ_PHONE_STATE, Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)),
+        Triple("🎙️ Microphone", android.Manifest.permission.RECORD_AUDIO, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${c.packageName}"))),
+        Triple("👥 Contacts", android.Manifest.permission.READ_CONTACTS, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${c.packageName}"))),
+        Triple("💬 Notification Listener", "notification_listener", Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)),
+        Triple("🪟 Draw Over Other Apps", "overlay", Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${c.packageName}"))),
+        Triple("♿ Accessibility", "accessibility", Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)),
+        Triple("🔋 Battery optimization", "battery", Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)),
+        Triple("🔔 Notifications", android.Manifest.permission.POST_NOTIFICATIONS, Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName))
+    )
+    Column(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFFFFF0F5),Color(0xFFFCE4EC),Color(0xFFF3E5F5)))).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        ShaluEmojiPill("⬅️", "Back to Today", false, onBack)
+        Text("Permissions Hub", style=MaterialTheme.typography.headlineMedium, color=Color(0xFF81465F), fontWeight=FontWeight.Bold)
+        rows.forEach { (label, permission, intent) ->
+            val granted = when(permission) {
+                "notification_listener" -> NotificationManagerCompat.getEnabledListenerPackages(c).contains(c.packageName)
+                "overlay" -> android.provider.Settings.canDrawOverlays(c)
+                "accessibility" -> android.provider.Settings.Secure.getString(c.contentResolver, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)?.contains(c.packageName) == true
+                "battery" -> if(android.os.Build.VERSION.SDK_INT>=23) { val pm=c.getSystemService(android.os.PowerManager::class.java); pm.isIgnoringBatteryOptimizations(c.packageName) } else true
+                else -> ContextCompat.checkSelfPermission(c, permission) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            }
+            ShaluGlassCard {
+                Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.SpaceBetween) {
+                    Text(label, Modifier.weight(1f), color=Color(0xFF75445D), fontWeight=FontWeight.SemiBold)
+                    Text(if(granted) "✅ Granted" else "⚠️ Tap to Allow", color=if(granted) Color(0xFF438A65) else Color(0xFFB56A43), fontWeight=FontWeight.SemiBold)
+                }
+                if(!granted) ShaluEmojiPill("⚙️", "Open Settings", false) { runCatching { c.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
             }
         }
     }
