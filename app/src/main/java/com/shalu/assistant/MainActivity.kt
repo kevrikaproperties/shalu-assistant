@@ -128,8 +128,20 @@ class MainActivity : AppCompatActivity() {
         wakeTts?.shutdown()
         wakeTts = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                wakeTts?.language = java.util.Locale("ta", "IN")
-                wakeTts?.speak("Sollunga Nish, enna pannanum?", TextToSpeech.QUEUE_FLUSH, null, "shalu_ack")
+                wakeTts?.let { engine ->
+                    engine.setAudioAttributes(android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                    engine.language = java.util.Locale("ta", "IN")
+                    val audio = getSystemService(AUDIO_SERVICE) as AudioManager
+                    val focus = android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                        .setAudioAttributes(android.media.AudioAttributes.Builder()
+                            .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                        .build()
+                    audio.requestAudioFocus(focus)
+                    engine.speak("Sollunga Nish, enna pannanum?", TextToSpeech.QUEUE_FLUSH, null, "shalu_ack")
+                }
             }
         }
         wakeSpeech = SpeechInputController(this)
@@ -413,8 +425,9 @@ private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> 
             ShaluStatusPill(if(testTtsReady)"🟢 Voice ready" else "🟡 Starting voice")
         }
         ShaluGlassCard {
+            val micStatus = c.getSharedPreferences("shalu_wake_status",0).getString("status","Not listening").orEmpty()
             Text("Hey Shalu Wake Word", color=Color(0xFF75445D),fontWeight=FontWeight.SemiBold)
-            ShaluStatusPill(if(wake) "🟢 Enabled" else "⚪ Off")
+            ShaluStatusPill(if(wake) "🟢 $micStatus" else "⚪ Off")
             ShaluEmojiPill("🎧", if(wake) "Turn Wake Word Off" else "Enable Wake Word", wake) {
                 val micOk=ContextCompat.checkSelfPermission(c,android.Manifest.permission.RECORD_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED
                 if(!micOk) permissionLauncher.launch(arrayOf(android.Manifest.permission.RECORD_AUDIO))
