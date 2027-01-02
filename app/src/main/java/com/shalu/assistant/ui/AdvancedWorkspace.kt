@@ -147,21 +147,19 @@ fun ShaluWorkspaceTabs(personalContent: @Composable () -> Unit) {
                     alwaysShowLabel = true
                 )
             }
-            Box {
-                NavigationBarItem(
-                    selected = destination in 5..7,
-                    onClick = { moreExpanded = true },
-                    icon = { Text("•••", style = MaterialTheme.typography.titleMedium) },
-                    label = { Text("More", style = MaterialTheme.typography.labelSmall) },
-                    alwaysShowLabel = true
-                )
-                DropdownMenu(expanded = moreExpanded, onDismissRequest = { moreExpanded = false }) {
-                    listOf(5, 6, 7).forEach { index ->
-                        DropdownMenuItem(
-                            text = { Text(labels[index]) },
-                            onClick = { destination = index; moreExpanded = false }
-                        )
-                    }
+            NavigationBarItem(
+                selected = destination in 5..7,
+                onClick = { moreExpanded = true },
+                icon = { Text("•••", style = MaterialTheme.typography.titleMedium) },
+                label = { Text("More", style = MaterialTheme.typography.labelSmall) },
+                alwaysShowLabel = true
+            )
+            DropdownMenu(expanded = moreExpanded, onDismissRequest = { moreExpanded = false }) {
+                listOf(5, 6, 7).forEach { index ->
+                    DropdownMenuItem(
+                        text = { Text(labels[index]) },
+                        onClick = { destination = index; moreExpanded = false }
+                    )
                 }
             }
         }
