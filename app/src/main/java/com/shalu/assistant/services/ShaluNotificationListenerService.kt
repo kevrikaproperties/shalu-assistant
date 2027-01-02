@@ -6,12 +6,26 @@ import com.shalu.assistant.modules.ShaluModulePrefs
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import java.util.Locale
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.cancel
 
 class ShaluNotificationListenerService: NotificationListenerService() {
  private var tts: TextToSpeech? = null
+ private var ttsReady=false
+ private val ioScope=CoroutineScope(SupervisorJob()+Dispatchers.IO)
+ private val pendingSpeech=java.util.concurrent.ConcurrentLinkedQueue<String>()
  override fun onCreate() {
   super.onCreate()
-  tts = TextToSpeech(this) { s -> if (s == TextToSpeech.SUCCESS) tts?.language = Locale.getDefault() }
+  tts = TextToSpeech(this) { s ->
+   if (s == TextToSpeech.SUCCESS) {
+    ttsReady=true
+    tts?.language=Locale.getDefault()
+    while(pendingSpeech.isNotEmpty()) pendingSpeech.poll()?.let { tts?.speak(it,TextToSpeech.QUEUE_ADD,null,"shalu_notification") }
+   }
+  }
  }
  private fun saveBooking(title: String, body: String, pkg: String) {
   val text = (title + " " + body).replace(Regex("\\s+"), " ").trim()
@@ -38,14 +52,15 @@ class ShaluNotificationListenerService: NotificationListenerService() {
   val e = n.notification.extras
   val title = e.getCharSequence("android.title")?.toString().orEmpty()
   val body = e.getCharSequence("android.text")?.toString().orEmpty()
-  saveBooking(title, body, n.packageName)
+  ioScope.launch { saveBooking(title, body, n.packageName) }
   val callApp = n.packageName in setOf("com.android.dialer", "com.google.android.dialer", "com.samsung.android.dialer")
   val callText = (title + " " + body).lowercase()
   val missed = callApp && listOf("missed call", "rejected", "declined", "தவறவிட்ட", "அழைப்பை நிராகரித்த").any { callText.contains(it) }
   if (!ShaluModulePrefs.enabled(this, "notification_read_aloud") && !(missed && ShaluModulePrefs.enabled(this, "call_management"))) return
   if (title.isBlank() && body.isBlank()) return
   val app = try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(n.packageName, 0)).toString() } catch (_: Exception) { "App" }
-  tts?.speak(listOf(app, title, body).filter { it.isNotBlank() }.joinToString(". "), TextToSpeech.QUEUE_ADD, null, "shalu_notification")
+  val speech=listOf(app,title,body).filter { it.isNotBlank() }.joinToString(". ")
+  if(ttsReady) tts?.speak(speech,TextToSpeech.QUEUE_ADD,null,"shalu_notification") else pendingSpeech.offer(speech)
  }
- override fun onDestroy() { tts?.stop(); tts?.shutdown(); tts = null; super.onDestroy() }
+ override fun onDestroy() { ioScope.cancel(); tts?.stop(); tts?.shutdown(); tts = null; super.onDestroy() }
 }
