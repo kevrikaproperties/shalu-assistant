@@ -425,7 +425,13 @@ private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> 
             ShaluStatusPill(if(testTtsReady)"🟢 Voice ready" else "🟡 Starting voice")
         }
         ShaluGlassCard {
-            val micStatus = c.getSharedPreferences("shalu_wake_status",0).getString("status","Not listening").orEmpty()
+            var micStatus by remember { mutableStateOf(c.getSharedPreferences("shalu_wake_status",0).getString("status","Not listening").orEmpty()) }
+            LaunchedEffect(wake) {
+                while (wake) {
+                    micStatus = c.getSharedPreferences("shalu_wake_status",0).getString("status","Starting microphone...").orEmpty()
+                    kotlinx.coroutines.delay(700)
+                }
+            }
             Text("Hey Shalu Wake Word", color=Color(0xFF75445D),fontWeight=FontWeight.SemiBold)
             ShaluStatusPill(if(wake) "🟢 $micStatus" else "⚪ Off")
             ShaluEmojiPill("🎧", if(wake) "Turn Wake Word Off" else "Enable Wake Word", wake) {
