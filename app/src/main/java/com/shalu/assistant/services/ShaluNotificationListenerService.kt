@@ -59,6 +59,17 @@ class ShaluNotificationListenerService: NotificationListenerService() {
   val e = n.notification.extras
   val title = e.getCharSequence("android.title")?.toString().orEmpty()
   val body = e.getCharSequence("android.text")?.toString().orEmpty()
+  if (ShaluModulePrefs.enabled(this, "floating_bubble") && android.provider.Settings.canDrawOverlays(this)) {
+   val kind = when {
+    pkg in setOf("com.android.dialer", "com.google.android.dialer", "com.samsung.android.dialer") -> "call"
+    listOf("booking", "booked", "reservation", "ticket", "reminder", "appointment").any { (title + " " + body).contains(it, true) } -> "work"
+    isWhatsApp || isInstagram || isSms -> "message"
+    else -> "general"
+   }
+   runCatching { androidx.core.content.ContextCompat.startForegroundService(this, Intent(this, ShaluFloatingBubbleService::class.java).putExtra("kind", kind).putExtra("message", listOf(title, body).filter { it.isNotBlank() }.joinToString(". "))) }
+  }
+  val title = e.getCharSequence("android.title")?.toString().orEmpty()
+  val body = e.getCharSequence("android.text")?.toString().orEmpty()
   ioScope.launch { saveBooking(title, body, n.packageName) }
   val callApp = n.packageName in setOf("com.android.dialer", "com.google.android.dialer", "com.samsung.android.dialer")
   val callText = (title + " " + body).lowercase()

@@ -330,6 +330,22 @@ private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> 
         }
         item {
             ShaluGlassCard {
+                var bubbleEnabled by remember { mutableStateOf(ShaluModulePrefs.enabled(context, "floating_bubble")) }
+                Text("💗 Floating SHALU Bubble", fontWeight = FontWeight.ExtraBold, color = Color(0xFF75445D))
+                ShaluToggle("Show SHALU over other apps", bubbleEnabled) { enabled ->
+                    bubbleEnabled = enabled
+                    ShaluModulePrefs.setEnabled(context, "floating_bubble", enabled)
+                    if (enabled && !Settings.canDrawOverlays(context)) context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName)))
+                    else {
+                        val service = Intent(context, com.shalu.assistant.services.ShaluFloatingBubbleService::class.java)
+                        if (enabled) ContextCompat.startForegroundService(context, service) else context.stopService(service)
+                    }
+                }
+                Text("Tap SHALU for Read Message, Reply, Ask Shalu or Open App.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF8A6D7B))
+            }
+        }
+        item {
+            ShaluGlassCard {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("💬 Message Control & Smart Reply", fontWeight = FontWeight.ExtraBold, color = Color(0xFF75445D), modifier = Modifier.weight(1f))
                     ShaluStatusPill(if (NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)) "🟢 Active" else "⚪ Off")
@@ -466,6 +482,20 @@ private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> 
                 c.startActivity(intent)
             }
             ShaluEmojiPill("🔒","Lock Phone",false){if(adminEnabled)admin.lockNow() else if(!com.shalu.assistant.services.ShaluAccessibilityService.lockScreen())c.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))}
+        }
+        ShaluGlassCard {
+            var bubbleEnabled by remember { mutableStateOf(ShaluModulePrefs.enabled(c, "floating_bubble")) }
+            Text("💗 Floating SHALU Bubble", color=Color(0xFF75445D), fontWeight=FontWeight.SemiBold)
+            ShaluStatusPill(if (Settings.canDrawOverlays(c)) "🟢 Overlay permission ready" else "⚪ Permission needed")
+            ShaluToggle("Show SHALU over other apps", bubbleEnabled) { enabled ->
+                bubbleEnabled = enabled
+                ShaluModulePrefs.setEnabled(c, "floating_bubble", enabled)
+                if (enabled && !Settings.canDrawOverlays(c)) c.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + c.packageName)))
+                else {
+                    val service = Intent(c, com.shalu.assistant.services.ShaluFloatingBubbleService::class.java)
+                    if (enabled) ContextCompat.startForegroundService(c, service) else c.stopService(service)
+                }
+            }
         }
         ShaluGlassCard {
             Text("Notification Listener",color=Color(0xFF75445D),fontWeight=FontWeight.SemiBold)
