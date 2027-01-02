@@ -132,7 +132,7 @@ fun ChatPanel(userId:String){
     val textToSend=draft.trim();val modeToSend=conversationMode
     draft="";busy=true;status="SHALU is thinking…"
     scope.launch{
-     try{val result=repository.send(userId,textToSend,modeToSend);status=result.syncWarning?:"Reply received.";if(speakReplies)voice.speak(result.reply,result.reply.any{it in '\u0B80'..'\u0BFF'})}
+     try{val result=repository.send(userId,textToSend,modeToSend);status=result.aiError?.let{"AI ERROR: $it"} ?: (result.syncWarning?:"Reply received.");if(speakReplies)voice.speak(result.reply,result.reply.any{it in '\u0B80'..'\u0BFF'})}
      catch(error:Exception){status=error.localizedMessage?:"Could not get an AI response."}
      finally{busy=false}
     }
