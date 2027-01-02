@@ -151,24 +151,38 @@ class MainActivity : AppCompatActivity() {
     private fun startCommandRecognition() {
         wakeSpeech?.release()
         wakeSpeech = SpeechInputController(this)
+        var actionHandledFromPartial = false
         wakeSpeech?.start(java.util.Locale("ta", "IN").toLanguageTag(),
             onResult = { spoken ->
-                val command = spoken.trim()
-                val handled = handlePageOneCommand(command)
-                if (!handled && !VoiceDialer.handle(this@MainActivity, command)) {
-                    val uid = FirebaseAuth.getInstance().currentUser?.uid
-                    if (uid != null) lifecycleScope.launch(Dispatchers.IO) {
-                        runCatching { ChatRepository(this@MainActivity).send(uid, command) }
-                            .onFailure { e -> runOnUiThread { Toast.makeText(this@MainActivity, e.localizedMessage ?: "Chat failed", Toast.LENGTH_LONG).show() } }
+                if (!actionHandledFromPartial) {
+                    val command = spoken.trim()
+                    val handled = handlePageOneCommand(command)
+                    if (!handled && !VoiceDialer.handle(this@MainActivity, command)) {
+                        val uid = FirebaseAuth.getInstance().currentUser?.uid
+                        if (uid != null) lifecycleScope.launch(Dispatchers.IO) {
+                            runCatching { ChatRepository(this@MainActivity).send(uid, command) }
+                                .onFailure { e -> runOnUiThread { Toast.makeText(this@MainActivity, e.localizedMessage ?: "Chat failed", Toast.LENGTH_LONG).show() } }
+                        }
                     }
                 }
                 restartWakeWordListening()
             },
             onFailure = { message ->
-                Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                if (!actionHandledFromPartial) Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
                 restartWakeWordListening()
             },
-            onListening = { }
+            onListening = { },
+            onPartialResult = { partial ->
+                if (!actionHandledFromPartial) {
+                    val command = partial.trim()
+                    val handled = handlePageOneCommand(command) || VoiceDialer.handle(this@MainActivity, command)
+                    if (handled) {
+                        actionHandledFromPartial = true
+                        wakeSpeech?.stop()
+                        restartWakeWordListening()
+                    }
+                }
+            }
         )
     }
 
