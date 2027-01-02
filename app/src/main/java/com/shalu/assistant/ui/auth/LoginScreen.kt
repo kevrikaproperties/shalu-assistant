@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -77,7 +78,7 @@ fun LoginScreen(
                 }
                 Text("Vanakkam Macha! Your personal space is ready.",
                     style = MaterialTheme.typography.bodyMedium, color = Color(0xFF655A64))
-                Text("Sign in with email and password. This avoids the daily email-link sending quota.",
+                Text("Sign in with your email and password. No sign-in email link is sent.",
                     style = MaterialTheme.typography.bodySmall, color = Color(0xFF776C75))
 
                 OutlinedTextField(
@@ -94,8 +95,10 @@ fun LoginScreen(
                 ) { Text("Sign in with Email / Password") }
                 OutlinedButton(
                     onClick = { viewModel.createEmailPasswordAccount() },
-                    enabled = !state.loading, modifier = Modifier.fillMaxWidth()
-                ) { Text("Create account & send verification email") }
+                    enabled = !state.loading,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF70415F))
+                ) { Text("Create account & send verification email", color = Color(0xFF70415F)) }
 
                 if (state.emailVerified) {
                     Text("Email verified. Now verify your mobile number.")
@@ -114,10 +117,6 @@ fun LoginScreen(
                     Text(state.message, color = MaterialTheme.colorScheme.primary)
                 }
 
-                OutlinedButton(
-                    onClick = { viewModel.sendEmailLink(hostingDomain, context.packageName) },
-                    enabled = !state.loading, modifier = Modifier.fillMaxWidth()
-                ) { Text("Use email link instead (optional)") }
             }
         }
     }
