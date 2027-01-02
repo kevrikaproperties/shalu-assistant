@@ -18,6 +18,8 @@ import kotlin.coroutines.resumeWithException
 
 /** Optional ElevenLabs neural speech with encrypted credentials and offline Android TTS fallback. */
 class NeuralVoiceController(context:Context){
+ @Volatile var lastError:String?=null
+  private set
  private val appContext=context.applicationContext
  private val fallback=TamilEnglishVoiceController(appContext)
  private fun preferences()=runCatching{
@@ -41,13 +43,18 @@ class NeuralVoiceController(context:Context){
   val credentials=withContext(Dispatchers.IO){val p=preferences();p?.getString("api_key",null).orEmpty() to p?.getString("voice_id",null).orEmpty()}
   val apiKey=credentials.first;val voiceId=credentials.second
   if(apiKey.isBlank()||voiceId.isBlank()) return fallback.speakReliable(text,tamil)
+  lastError=null
   return try{
    val file=withContext(Dispatchers.IO){
     val temp=File.createTempFile("shalu_neural_",".mp3",appContext.cacheDir)
     try{requestNeuralAudio(apiKey,voiceId,text,temp);temp}catch(e:Exception){temp.delete();throw e}
    }
    try{withContext(Dispatchers.Main){playAudio(file)};true}finally{file.delete()}
-  }catch(_:Exception){fallback.speakReliable(text,tamil)}
+  }catch(error:Exception){
+   lastError=error.message ?: error.javaClass.simpleName
+   android.widget.Toast.makeText(appContext,"Neural voice: $lastError",android.widget.Toast.LENGTH_LONG).show()
+   fallback.speakReliable(text,tamil)
+  }
  }
  /** MP3 from neural voice, or WAV from Android TTS when offline. */
  suspend fun createAudioFile(text:String,tamil:Boolean,outputDirectory:File,baseName:String):File?{
@@ -76,7 +83,12 @@ class NeuralVoiceController(context:Context){
     .put("voice_settings",JSONObject().put("stability",0.48).put("similarity_boost",0.78)
      .put("style",0.32).put("use_speaker_boost",true))
    connection.outputStream.use{it.write(payload.toString().toByteArray(Charsets.UTF_8))}
-   if(connection.responseCode !in 200..299)throw IllegalStateException("Neural voice service unavailable (HTTP ${connection.responseCode}).")
+   if(connection.responseCode !in 200..299) {
+    val code=connection.responseCode
+    val detail=runCatching { (connection.errorStream ?: connection.inputStream).bufferedReader().use { it.readText() }.take(1200) }.getOrDefault("")
+    val message=runCatching { JSONObject(detail).optJSONObject("detail")?.optString("message") }.getOrNull().orEmpty()
+    throw IllegalStateException("ElevenLabs HTTP $code: " + (message.ifBlank { detail.ifBlank { connection.responseMessage } }))
+   }
    destination.parentFile?.mkdirs()
    connection.inputStream.use{input->destination.outputStream().use(input::copyTo)}
   }finally{connection.disconnect()}

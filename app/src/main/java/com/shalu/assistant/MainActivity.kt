@@ -124,28 +124,34 @@ class MainActivity : AppCompatActivity() {
 
     private fun startWakeSpeech() {
         wakeSpeech?.release()
-        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        wakeSpeech = null
         wakeTts?.shutdown()
         wakeTts = TextToSpeech(this) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                wakeTts?.let { engine ->
-                    engine.setAudioAttributes(android.media.AudioAttributes.Builder()
-                        .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
-                    engine.language = java.util.Locale("ta", "IN")
-                    val audio = getSystemService(AUDIO_SERVICE) as AudioManager
-                    val focus = android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-                        .setAudioAttributes(android.media.AudioAttributes.Builder()
-                            .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
-                        .build()
-                    audio.requestAudioFocus(focus)
-                    engine.speak("Sollunga Nish, enna pannanum?", TextToSpeech.QUEUE_FLUSH, null, "shalu_ack")
-                }
+            if (status != TextToSpeech.SUCCESS || isFinishing || isDestroyed) {
+                restartWakeWordListening()
+                return@TextToSpeech
             }
+            val engine = wakeTts ?: return@TextToSpeech
+            engine.language = java.util.Locale("ta", "IN")
+            engine.setPitch(1.12f)
+            engine.setSpeechRate(0.97f)
+            engine.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                override fun onStart(utteranceId: String) = Unit
+                override fun onError(utteranceId: String) {
+                    if (utteranceId == "shalu_ack") restartWakeWordListening()
+                }
+                override fun onDone(utteranceId: String) {
+                    if (utteranceId == "shalu_ack" && !isFinishing && !isDestroyed) runOnUiThread { startCommandRecognition() }
+                }
+            })
+            engine.speak("Sollunga Nish", TextToSpeech.QUEUE_FLUSH, null, "shalu_ack")
         }
+    }
+
+    private fun startCommandRecognition() {
+        wakeSpeech?.release()
         wakeSpeech = SpeechInputController(this)
-        wakeSpeech?.start(java.util.Locale.getDefault().toLanguageTag(),
+        wakeSpeech?.start(java.util.Locale("ta", "IN").toLanguageTag(),
             onResult = { spoken ->
                 val command = spoken.trim()
                 val handled = handlePageOneCommand(command)
@@ -156,13 +162,28 @@ class MainActivity : AppCompatActivity() {
                             .onFailure { e -> runOnUiThread { Toast.makeText(this@MainActivity, e.localizedMessage ?: "Chat failed", Toast.LENGTH_LONG).show() } }
                     }
                 }
-                wakeSpeech?.release()
-                wakeSpeech = null
-                window.decorView.postDelayed({ if (!isFinishing && !isDestroyed) startWakeSpeech() }, 900)
+                restartWakeWordListening()
             },
-            onFailure = { message -> Toast.makeText(this, message, Toast.LENGTH_SHORT).show() },
+            onFailure = { message ->
+                Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                restartWakeWordListening()
+            },
             onListening = { }
         )
+    }
+
+    private fun restartWakeWordListening() {
+        if (isFinishing || isDestroyed) return
+        wakeSpeech?.release()
+        wakeSpeech = null
+        window.decorView.postDelayed({
+            if (!isFinishing && !isDestroyed &&
+                ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                runCatching {
+                    ContextCompat.startForegroundService(this, Intent(this, com.shalu.assistant.services.ShaluWakeWordService::class.java))
+                }.onFailure { Toast.makeText(this, "Wake-word restart failed: " + it.localizedMessage, Toast.LENGTH_LONG).show() }
+            }
+        }, 800)
     }
 
     private fun handlePageOneCommand(command: String): Boolean {
@@ -204,7 +225,19 @@ class MainActivity : AppCompatActivity() {
                 return true
             }
             s.contains("book") || s.contains("booking") || s.contains("புக்கிங்") -> {
-                Toast.makeText(this, "Open Booking Assistant and say or type your booking request.", Toast.LENGTH_LONG).show()
+                val target = when {
+                    s.contains("train") -> "https://www.irctc.co.in/nget/train-search"
+                    s.contains("flight") -> "https://www.makemytrip.com/flights/"
+                    s.contains("movie") -> "https://in.bookmyshow.com/explore/movies"
+                    s.contains("food") || s.contains("restaurant") -> "https://www.swiggy.com/"
+                    s.contains("hotel") -> "https://www.makemytrip.com/hotels/"
+                    else -> "https://www.redbus.in/"
+                }
+                val feedback = "Opening the booking service."
+                Toast.makeText(this, feedback, Toast.LENGTH_SHORT).show()
+                wakeTts?.speak(feedback, TextToSpeech.QUEUE_ADD, null, "shalu_booking_feedback")
+                runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target))) }
+                    .onFailure { Toast.makeText(this, "Could not open booking service: " + it.localizedMessage, Toast.LENGTH_LONG).show() }
                 return true
             }
             s.startsWith("message ") || s.startsWith("send message ") -> {

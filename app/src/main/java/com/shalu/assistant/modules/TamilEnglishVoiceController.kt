@@ -22,7 +22,11 @@ class TamilEnglishVoiceController(context:Context):TextToSpeech.OnInitListener{
   if(ready){
    engine?.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-   engine?.setPitch(0.98f);engine?.setSpeechRate(0.88f)
+   engine?.setPitch(1.12f);engine?.setSpeechRate(0.97f)
+   val voices=engine?.voices.orEmpty().filter { it.locale.language=="ta" && it.locale.country=="IN" }
+   val preferred=voices.firstOrNull { !it.isNetworkConnectionRequired && it.name.contains("female",true) }
+      ?: voices.firstOrNull { !it.isNetworkConnectionRequired } ?: voices.firstOrNull()
+   if(preferred!=null) engine?.voice=preferred
   }
  }
  fun speak(text:String,tamil:Boolean=false){
@@ -39,6 +43,7 @@ class TamilEnglishVoiceController(context:Context):TextToSpeech.OnInitListener{
   val local=engine ?: return false
   val locale=if(tamil) Locale("ta","IN") else Locale("en","IN")
   if(local.setLanguage(locale)<TextToSpeech.LANG_AVAILABLE) local.language=Locale.getDefault()
+  local.setPitch(1.12f);local.setSpeechRate(0.97f)
   return withContext(Dispatchers.Main) {
    suspendCancellableCoroutine { continuation ->
     val id="shalu_speech_${UUID.randomUUID()}"
@@ -62,6 +67,7 @@ class TamilEnglishVoiceController(context:Context):TextToSpeech.OnInitListener{
   destination.parentFile?.mkdirs()
   val locale=if(tamil)Locale("ta","IN")else Locale("en","IN")
   if(localEngine.setLanguage(locale)<TextToSpeech.LANG_AVAILABLE)localEngine.language=Locale.getDefault()
+  localEngine.setPitch(1.12f);localEngine.setSpeechRate(0.97f)
   val id="shalu_export_${UUID.randomUUID()}"
   return suspendCancellableCoroutine{continuation->
    continuation.invokeOnCancellation{runCatching{localEngine.stop()}}
