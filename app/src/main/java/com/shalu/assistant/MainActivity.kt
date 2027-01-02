@@ -331,20 +331,27 @@ private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> 
         item {
             ShaluGlassCard {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("💬 All Messages Access", fontWeight = FontWeight.Bold, color = Color(0xFF75445D), modifier = Modifier.weight(1f))
+                    Text("💬 Message Control & Smart Reply", fontWeight = FontWeight.ExtraBold, color = Color(0xFF75445D), modifier = Modifier.weight(1f))
                     ShaluStatusPill(if (NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)) "🟢 Active" else "⚪ Off")
                 }
                 ShaluEmojiPill("⚙️", "Process Settings", false) { permissionsOpen = true }
                 var read by remember { mutableStateOf(ShaluModulePrefs.enabled(context, "notification_read_aloud")) }
                 var reply by remember { mutableStateOf(ShaluModulePrefs.enabled(context, "smart_auto_reply")) }
                 var direct by remember { mutableStateOf(ShaluModulePrefs.enabled(context, "direct_reply")) }
-                ShaluToggle("🔊 Read Messages Aloud", read) { read = it; ShaluModulePrefs.setEnabled(context, "notification_read_aloud", it) }
+                ShaluToggle("🔊 Notification Read Aloud", read) { read = it; ShaluModulePrefs.setEnabled(context, "notification_read_aloud", it) }
                 ShaluToggle("💌 Smart Auto-Reply", reply) { reply = it; ShaluModulePrefs.setEnabled(context, "smart_auto_reply", it) }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ShaluEmojiPill("🤔", "Ask Before Sending", !direct) { direct = false; ShaluModulePrefs.setEnabled(context, "direct_reply", false) }
                     ShaluEmojiPill("⚡", "Direct Reply", direct) { direct = true; ShaluModulePrefs.setEnabled(context, "direct_reply", true) }
                 }
-                Text("Message reading uses Android Notification Access. Sending replies depends on each app exposing a supported RemoteInput action.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF8A6D7B))
+                var whatsapp by remember { mutableStateOf(ShaluModulePrefs.enabled(context, "message_whatsapp", true)) }
+                var instagram by remember { mutableStateOf(ShaluModulePrefs.enabled(context, "message_instagram", true)) }
+                var sms by remember { mutableStateOf(ShaluModulePrefs.enabled(context, "message_sms", true)) }
+                Text("App handling", fontWeight = FontWeight.SemiBold, color = Color(0xFF75445D))
+                ShaluToggle("🟢 WhatsApp messages", whatsapp) { whatsapp = it; ShaluModulePrefs.setEnabled(context, "message_whatsapp", it) }
+                ShaluToggle("📸 Instagram messages", instagram) { instagram = it; ShaluModulePrefs.setEnabled(context, "message_instagram", it) }
+                ShaluToggle("✉️ SMS messages", sms) { sms = it; ShaluModulePrefs.setEnabled(context, "message_sms", it) }
+                Text("Message reading uses Android Notification Access. App toggles filter supported notifications; sending replies depends on each app exposing a supported RemoteInput action.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF8A6D7B))
             }
         }
         item { ShaluGlassCard { ShaluBookingAssistantCard() } }
