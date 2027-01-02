@@ -1,5 +1,6 @@
 package com.shalu.assistant.data
 import android.content.Context
+import android.util.Log
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.auth.FirebaseAuth
 import com.shalu.assistant.modules.GeminiChatEngine
@@ -7,7 +8,7 @@ import com.shalu.assistant.modules.ShaluConversationMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.tasks.await
 
-data class ChatSendResult(val reply:String,val syncWarning:String?=null)
+data class ChatSendResult(val reply:String,val syncWarning:String?=null,val aiError:String?=null)
 
 /**
  * Just Us -> shalu_just_us_chat.db + users/{uid}/private_personal_chat
@@ -68,21 +69,23 @@ class ChatRepository(context:Context){
   }
 
   val commandReply=if(mode==ShaluConversationMode.JUST_US) runCatching { handleMemoryCommandLocal(text) }.getOrNull() else null
-  val reply=commandReply ?: runCatching {
+  var aiError:String?=null
+  val reply=commandReply ?: try {
    val recent=modeMessages.latest(16).asReversed()
    val saved=if(mode==ShaluConversationMode.JUST_US) memories.getAll().map { it.content } else emptyList()
    engine.reply(recent,saved,mode)
-  }.getOrElse {
-   when {
-    text.any { it in '\u0B80'..'\u0BFF' } -> "சொல்லு மச்சா ❤️ நான் கேட்கிறேன். இப்போதைக்கு இணைய AI பதில் கிடைக்கவில்லை; ஆனாலும் உன் மெசேஜ் சேமிக்கப்பட்டது."
-    else -> "I'm here with you ❤️ Your message is saved on this device. The AI service is temporarily unavailable, so please try again in a moment."
-   }
+  } catch (error:Exception) {
+   val detail=generateSequence(error as Throwable?) { it.cause }.take(5)
+    .joinToString(" <- ") { cause -> cause.javaClass.simpleName+": "+(cause.message?: "no message") }
+   aiError=detail
+   Log.e("ShaluChatAI","Live AI request failed: $detail",error)
+   "SHALU AI connection failed. Debug: $detail"
   }
   val assistantMessage=ChatMessageEntity(role="assistant",text=reply)
   modeMessages.insert(assistantMessage)
   if(cloudUid!=null) runCatching { saveMessage(cloudUid,assistantMessage,mode) }
    .onFailure { syncWarning="Reply saved locally; cloud sync will retry." }
-  return ChatSendResult(reply,syncWarning)
+  return ChatSendResult(reply,syncWarning,aiError)
  }
 
  private suspend fun handleMemoryCommandLocal(text:String):String? {
