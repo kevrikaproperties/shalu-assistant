@@ -8,6 +8,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.shalu.assistant.modules.GeminiChatEngine
 import com.shalu.assistant.ui.NeuralVoiceSettingsCard
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
@@ -46,8 +51,13 @@ import kotlinx.coroutines.tasks.await
 import java.net.URLEncoder
 @Composable
 fun ShaluWorkspaceTabs(personalContent: @Composable () -> Unit) {
+    val context = LocalContext.current
     var destination by remember { mutableIntStateOf(0) }
     var moreExpanded by remember { mutableStateOf(false) }
+    val shaluBadge = remember(context) {
+        context.resources.getIdentifier("shalu_cute_smart", "drawable", context.packageName)
+            .takeIf { it != 0 } ?: context.resources.getIdentifier("shalu_avatar_main", "drawable", context.packageName)
+    }
     val labels = listOf("Today", "Chat", "Explore", "Daily", "Shalu", "Office", "Loans", "Settings")
     val glyphs = listOf("⌂", "♡", "✦", "✓", "☺", "▦", "⌂", "⚙")
     val primary = listOf(0, 1, 2, 3, 4)
@@ -163,7 +173,16 @@ fun ShaluWorkspaceTabs(personalContent: @Composable () -> Unit) {
                 NavigationBarItem(
                     selected = destination == index,
                     onClick = { destination = index },
-                    icon = { Text(glyphs[index], style = MaterialTheme.typography.titleLarge) },
+                    icon = {
+                        if (index == 4 && shaluBadge != 0) {
+                            Box(Modifier.size(30.dp).background(
+                                Brush.linearGradient(listOf(Color(0xFFFF8FB2), Color(0xFFCE9DEB))), CircleShape
+                            ).padding(2.dp).background(Color.White, CircleShape).padding(1.dp)) {
+                                Image(painter = painterResource(shaluBadge), contentDescription = "Cute Shalu badge",
+                                    contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(CircleShape))
+                            }
+                        } else Text(glyphs[index], style = MaterialTheme.typography.titleLarge)
+                    },
                     label = { Text(labels[index], style = MaterialTheme.typography.labelSmall, maxLines = 1) },
                     alwaysShowLabel = true
                 )
