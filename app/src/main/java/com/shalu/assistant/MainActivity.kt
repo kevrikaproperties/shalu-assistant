@@ -77,6 +77,9 @@ import com.shalu.assistant.modules.SpeechInputController
 import com.shalu.assistant.data.ChatRepository
 import androidx.lifecycle.lifecycleScope
 import android.widget.Toast
+import android.speech.tts.TextToSpeech
+import android.media.AudioManager
+import android.hardware.camera2.CameraManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import com.google.firebase.auth.FirebaseAuth
@@ -91,6 +94,7 @@ class MainActivity : AppCompatActivity() {
     private val authVm: AuthViewModel by viewModels { AuthViewModel.factory(this) }
     private var voice: NeuralVoiceController? = null
     private var wakeSpeech: SpeechInputController? = null
+    private var wakeTts: TextToSpeech? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -120,21 +124,84 @@ class MainActivity : AppCompatActivity() {
 
     private fun startWakeSpeech() {
         wakeSpeech?.release()
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        wakeTts?.shutdown()
+        wakeTts = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                wakeTts?.language = java.util.Locale("ta", "IN")
+                wakeTts?.speak("Sollunga Nish, enna pannanum?", TextToSpeech.QUEUE_FLUSH, null, "shalu_ack")
+            }
+        }
         wakeSpeech = SpeechInputController(this)
-        wakeSpeech?.start(
-            java.util.Locale.getDefault().toLanguageTag(),
+        wakeSpeech?.start(java.util.Locale.getDefault().toLanguageTag(),
             onResult = { spoken ->
-                if (!VoiceDialer.handle(this@MainActivity, spoken)) {
+                val command = spoken.trim()
+                val handled = handlePageOneCommand(command)
+                if (!handled && !VoiceDialer.handle(this@MainActivity, command)) {
                     val uid = FirebaseAuth.getInstance().currentUser?.uid
                     if (uid != null) lifecycleScope.launch(Dispatchers.IO) {
-                        runCatching { ChatRepository(this@MainActivity).send(uid, spoken) }
-                            .onFailure { error -> runOnUiThread { Toast.makeText(this@MainActivity, error.localizedMessage ?: "Could not send voice message", Toast.LENGTH_LONG).show() } }
+                        runCatching { ChatRepository(this@MainActivity).send(uid, command) }
+                            .onFailure { e -> runOnUiThread { Toast.makeText(this@MainActivity, e.localizedMessage ?: "Chat failed", Toast.LENGTH_LONG).show() } }
                     }
                 }
+                wakeSpeech?.release()
+                wakeSpeech = null
+                window.decorView.postDelayed({ if (!isFinishing && !isDestroyed) startWakeSpeech() }, 900)
             },
             onFailure = { message -> Toast.makeText(this, message, Toast.LENGTH_SHORT).show() },
             onListening = { }
         )
+    }
+
+    private fun handlePageOneCommand(command: String): Boolean {
+        val s = command.lowercase()
+        when {
+            listOf("lock phone", "lock screen", "phone lock", "போன் லாக்").any { s.contains(it) } -> {
+                val ok = com.shalu.assistant.services.ShaluAccessibilityService.lockScreen()
+                Toast.makeText(this, if (ok) "Phone locked" else "Enable SHALU Accessibility to lock phone", Toast.LENGTH_LONG).show()
+                if (!ok) startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                return true
+            }
+            listOf("wake screen", "screen wake").any { s.contains(it) } -> {
+                window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                window.decorView.keepScreenOn = true
+                Toast.makeText(this, "Screen kept awake while SHALU is open", Toast.LENGTH_SHORT).show()
+                return true
+            }
+            s.contains("volume up") || s.contains("increase volume") -> {
+                (getSystemService(AUDIO_SERVICE) as AudioManager).adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI); return true
+            }
+            s.contains("volume down") || s.contains("decrease volume") -> {
+                (getSystemService(AUDIO_SERVICE) as AudioManager).adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI); return true
+            }
+            s.contains("flashlight") || s.contains("torch") || s.contains("டார்ச்") -> {
+                runCatching {
+                    val cm = getSystemService(CAMERA_SERVICE) as CameraManager
+                    val id = cm.cameraIdList.first { cm.getCameraCharacteristics(it).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true }
+                    val on = !ShaluModulePrefs.enabled(this, "flashlight_on")
+                    cm.setTorchMode(id, on); ShaluModulePrefs.setEnabled(this, "flashlight_on", on)
+                }.onFailure { e -> Toast.makeText(this, "Flashlight unavailable: " + e.localizedMessage, Toast.LENGTH_LONG).show() }
+                return true
+            }
+            s.startsWith("open ") || s.startsWith("launch ") -> {
+                val label = command.substringAfter(' ').trim()
+                val pm = packageManager
+                val app = pm.getInstalledApplications(0).firstOrNull { pm.getApplicationLabel(it).toString().equals(label, true) || pm.getApplicationLabel(it).toString().contains(label, true) }
+                val launch = app?.let { pm.getLaunchIntentForPackage(it.packageName) }
+                if (launch != null) startActivity(launch) else Toast.makeText(this, "App not found: " + label, Toast.LENGTH_SHORT).show()
+                return true
+            }
+            s.contains("book") || s.contains("booking") || s.contains("புக்கிங்") -> {
+                Toast.makeText(this, "Open Booking Assistant and say or type your booking request.", Toast.LENGTH_LONG).show()
+                return true
+            }
+            s.startsWith("message ") || s.startsWith("send message ") -> {
+                val body = command.substringAfter("message ", command.substringAfter("send message ", ""))
+                startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")).putExtra("sms_body", body))
+                return true
+            }
+        }
+        return false
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -148,6 +215,8 @@ class MainActivity : AppCompatActivity() {
         voice = null
         wakeSpeech?.release()
         wakeSpeech = null
+        wakeTts?.shutdown()
+        wakeTts = null
         super.onDestroy()
     }
 }
