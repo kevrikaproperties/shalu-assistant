@@ -58,8 +58,8 @@ class GeminiChatEngine {
             SHALU:
         """.trimIndent()
 
-        val model = Firebase.ai(backend = GenerativeBackend.googleAI(), useLimitedUseAppCheckTokens = true)
-            .generativeModel("gemini-3.5-flash-lite")
+        val model = Firebase.ai(backend = GenerativeBackend.googleAI(), useLimitedUseAppCheckTokens = false)
+            .generativeModel("gemini-2.5-flash")
         val response = model.generateContent(prompt)
         return response.text?.trim()?.takeIf { it.isNotBlank() }
             ?: throw IllegalStateException("The AI model returned an empty response.")
@@ -73,8 +73,8 @@ class GeminiChatEngine {
             Message:
             $text
         """.trimIndent()
-        val model = Firebase.ai(backend = GenerativeBackend.googleAI(), useLimitedUseAppCheckTokens = true)
-            .generativeModel("gemini-3.5-flash-lite")
+        val model = Firebase.ai(backend = GenerativeBackend.googleAI(), useLimitedUseAppCheckTokens = false)
+            .generativeModel("gemini-2.5-flash")
         return model.generateContent(prompt).text?.trim()?.takeIf { it.isNotBlank() }
             ?: throw IllegalStateException("The translation model returned an empty response.")
     }
