@@ -358,7 +358,7 @@ private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> 
             }
         }
         item {
-            ShaluGlassCard {
+            ShaluGlassCard(compact = true) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("📞 Call Control & Smart Answer", fontWeight = FontWeight.Bold, color = Color(0xFF75445D), modifier = Modifier.weight(1f))
                     ShaluStatusPill(if (ShaluModulePrefs.enabled(context, "call_management") || ShaluModulePrefs.enabled(context, "call_announcement") || ShaluModulePrefs.enabled(context, "unavailable_auto_attend") || ShaluModulePrefs.enabled(context, "caller_summary")) "🟢 Active" else "⚪ Off")
@@ -427,17 +427,20 @@ private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> 
                 Text("Your cute smart Shalu ✨", color = Color(0xFF854B69), fontWeight = FontWeight.SemiBold)
             }
         }
+        item {
+            Text("SHALU v" + BuildConfig.VERSION_NAME, modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 8.dp), textAlign = TextAlign.Center, color = Color(0xFF9B7890), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 
-@Composable private fun ShaluGlassCard(content: @Composable ColumnScope.() -> Unit) {
+@Composable private fun ShaluGlassCard(compact: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = .78f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, Brush.linearGradient(listOf(Color(0xFFFFB8D0), Color.White, Color(0xFFEAD7F5))))
-    ) { Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(11.dp), content = content) }
+    ) { Column(Modifier.fillMaxWidth().padding(if (compact) 12.dp else 18.dp), verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 11.dp), content = content) }
 }
 @Composable private fun ShaluStatusPill(label: String) {
     Text(label, modifier = Modifier.background(Color.White.copy(alpha=.75f), RoundedCornerShape(50)).padding(horizontal=11.dp, vertical=7.dp), color=Color(0xFF63866D), fontWeight=FontWeight.SemiBold)
@@ -448,16 +451,25 @@ private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> 
     Surface(
         modifier = Modifier.graphicsLayer { scaleX=scale; scaleY=scale }.clickable { pressed=true; onClick(); pressed=false },
         shape = RoundedCornerShape(50),
-        color = if(active) Color(0xFFFFC5D9) else Color.White.copy(alpha=.82f),
-        shadowElevation = 3.dp
-    ) { Text("$emoji $label", modifier=Modifier.padding(horizontal=13.dp, vertical=9.dp), color=Color(0xFF75445D), fontWeight=FontWeight.SemiBold) }
+        color = Color.Transparent,
+        contentColor = Color(0xFF75445D),
+        shadowElevation = if (active) 8.dp else 3.dp,
+        tonalElevation = 0.dp
+    ) {
+        Box(Modifier.background(if (active) Brush.linearGradient(listOf(Color(0xFFFF8FB5), Color(0xFFD9A4F2))) else Brush.linearGradient(listOf(Color(0xFFFFFEFF), Color(0xFFF5EAF7))), RoundedCornerShape(50)).padding(horizontal=13.dp, vertical=8.dp)) {
+            Text("$emoji $label", color=if (active) Color.White else Color(0xFF75445D), fontWeight=FontWeight.Bold)
+        }
+    }
 }
 @Composable private fun ShaluToggle(label: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
     var pressed by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if(pressed) .97f else 1f, label="shaluToggleScale")
-    Row(Modifier.fillMaxWidth().graphicsLayer { scaleX=scale; scaleY=scale }.clickable { pressed=true; onChecked(!checked); pressed=false }.background(if(checked) Color(0xFFFFE1EC) else Color.White.copy(alpha=.55f), RoundedCornerShape(50)).padding(horizontal=13.dp, vertical=9.dp), verticalAlignment=Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), color=Color(0xFF714B5F), fontWeight=FontWeight.Medium)
-        Switch(checked, onChecked)
+    Row(Modifier.fillMaxWidth().graphicsLayer { scaleX=scale; scaleY=scale }.clickable { pressed=true; onChecked(!checked); pressed=false }.background(if(checked) Brush.linearGradient(listOf(Color(0xFFFFA5C3), Color(0xFFD7A6F0))) else Brush.linearGradient(listOf(Color(0xFFFFFEFF), Color(0xFFF2EAF5))), RoundedCornerShape(22.dp)).padding(horizontal=12.dp, vertical=7.dp), verticalAlignment=Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), color=if (checked) Color(0xFF63364F) else Color(0xFF714B5F), fontWeight=FontWeight.SemiBold)
+        Text(if (checked) "ON" else "OFF", modifier=Modifier.padding(end=8.dp), color=if (checked) Color(0xFF75445D) else Color(0xFF927E8B), style=MaterialTheme.typography.labelSmall, fontWeight=FontWeight.ExtraBold)
+        Box(Modifier.width(38.dp).height(22.dp).background(if (checked) Color(0xFF8D4E9D) else Color(0xFFD7C9D5), RoundedCornerShape(50)).padding(3.dp), contentAlignment=if (checked) Alignment.CenterEnd else Alignment.CenterStart) {
+            Box(Modifier.size(16.dp).background(Color.White, CircleShape))
+        }
     }
 }
 @Composable private fun ShaluPermissionsHub(refresh: Int, onBack: () -> Unit) {
