@@ -51,7 +51,7 @@ fun ShaluBookingAssistantCard() {
     val context = LocalContext.current
     val prefs = remember { bookingPrefs(context) }
     var selected by remember { mutableStateOf<BookingKind?>(null) }
-    var settings by remember { mutableStateOf(false) }
+    var settingsOpen by remember { mutableStateOf(false) }
     var webUrl by remember { mutableStateOf<String?>(null) }
     var from by remember { mutableStateOf(prefs.getString("from", "") ?: "") }
     var to by remember { mutableStateOf(prefs.getString("to", "") ?: "") }
@@ -67,7 +67,7 @@ fun ShaluBookingAssistantCard() {
                 Text("⚡ SHALU Booking Assistant", color = Color(0xFF75445D), fontWeight = FontWeight.Bold)
                 Text("Tell me what you need — I’ll prepare the search and guide checkout.", color = Color(0xFF8A6D7B), style = MaterialTheme.typography.bodySmall)
             }
-            TextButton(onClick = { settings = true }) { Text("⚙️ Booking Process Settings") }
+            TextButton(onClick = { settingsOpen = true }) { Text("⚙️ Booking Process Settings") }
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             bookingKinds.chunked(3).forEach { row ->
@@ -134,9 +134,9 @@ fun ShaluBookingAssistantCard() {
         )
     }
 
-    if (settings) {
+    if (settingsOpen) {
         AlertDialog(
-            onDismissRequest = { settings = false },
+            onDismissRequest = { settingsOpen = false },
             title = { Text("⚙️ Booking Process Settings") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -178,8 +178,8 @@ fun ShaluBookingAssistantCard() {
                         factory = { ctx ->
                             WebView(ctx).apply {
                                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-                                settings.javaScriptEnabled = true
-                                settings.domStorageEnabled = true
+                                this.settings.javaScriptEnabled = true
+                                this.settings.domStorageEnabled = true
                                 webViewClient = WebViewClient()
                                 webChromeClient = WebChromeClient()
                                 loadUrl(url)
