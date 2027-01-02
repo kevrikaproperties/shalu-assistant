@@ -48,7 +48,7 @@ import java.net.URLEncoder
 fun ShaluWorkspaceTabs(personalContent: @Composable () -> Unit) {
     var destination by remember { mutableIntStateOf(0) }
     var moreExpanded by remember { mutableStateOf(false) }
-    val labels = listOf("Today", "Chat", "Explore", "Daily", "Companion", "Office", "Loans", "Settings")
+    val labels = listOf("Today", "Chat", "Explore", "Daily", "Shalu", "Office", "Loans", "Settings")
     val glyphs = listOf("⌂", "♡", "✦", "✓", "☺", "▦", "⌂", "⚙")
     val primary = listOf(0, 1, 2, 3, 4)
     val background = Brush.verticalGradient(listOf(Color(0xFFFFEAF2), Color(0xFFFFF7FA), Color(0xFFF9F1F7)))
