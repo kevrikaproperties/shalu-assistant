@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.shalu.assistant.BuildConfig
 import com.shalu.assistant.auth.AuthViewModel
 import com.shalu.assistant.ui.ShaluAvatar
 
@@ -107,16 +108,18 @@ fun LoginScreen(
                     Text(state.message, color = MaterialTheme.colorScheme.primary)
                 }
 
-                Text("Developer fallback • verified test account", style = MaterialTheme.typography.labelMedium)
-                OutlinedTextField(
-                    value = state.password, onValueChange = viewModel::updatePassword,
-                    label = { Text("Test account password") }, singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Button(
-                    onClick = { viewModel.signInWithEmailPassword() },
-                    enabled = !state.loading, modifier = Modifier.fillMaxWidth()
-                ) { Text("Sign in with Email/Password (Dev)") }
+                if (BuildConfig.DEBUG) {
+                    Text("Developer fallback • debug builds only", style = MaterialTheme.typography.labelMedium)
+                    OutlinedTextField(
+                        value = state.password, onValueChange = viewModel::updatePassword,
+                        label = { Text("Test account password") }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Button(
+                        onClick = { viewModel.signInWithEmailPassword() },
+                        enabled = !state.loading, modifier = Modifier.fillMaxWidth()
+                    ) { Text("Sign in with Email/Password (Dev)") }
+                }
             }
         }
     }
