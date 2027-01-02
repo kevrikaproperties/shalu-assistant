@@ -23,6 +23,7 @@
    android:exported="false" android:grantUriPermissions="true">
    <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths"/>
   </provider>
+  <receiver android:name=".services.ShaluDeviceAdminReceiver" android:label="SHALU Device Admin" android:permission="android.permission.BIND_DEVICE_ADMIN" android:exported="true"><meta-data android:name="android.app.device_admin" android:resource="@xml/shalu_device_admin"/><intent-filter><action android:name="android.app.action.DEVICE_ADMIN_ENABLED"/></intent-filter></receiver>
   <receiver android:name=".reminders.ReminderReceiver" android:enabled="true" android:exported="false"/>
   <receiver android:name=".reminders.ReminderBootReceiver" android:enabled="true" android:exported="false">
    <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/></intent-filter>
