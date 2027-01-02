@@ -157,7 +157,7 @@ fun ShaluBookingAssistantCard() {
             confirmButton = {
                 Button(onClick = {
                     prefs.edit().putString("from", from).putString("to", to).putString("seat", seat).putString("address", address).apply()
-                    settings = false
+                    settingsOpen = false
                 }) { Text("Save securely") }
             },
             dismissButton = {
@@ -185,7 +185,7 @@ fun ShaluBookingAssistantCard() {
                                 loadUrl(url)
                             }
                         },
-                        update = { it.loadUrl(url) }
+                        update = { }
                     )
                 }
             },
