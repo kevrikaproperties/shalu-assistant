@@ -20,7 +20,6 @@ data class AuthUiState(
     val password: String = "",
     val phone: String = "",
     val verificationId: String? = null,
-    val emailLinkSent: Boolean = false,
     val emailVerified: Boolean = false,
     val phoneCodeSent: Boolean = false,
     val authenticated: Boolean = false,
@@ -58,6 +57,7 @@ class AuthViewModel(
     fun signInWithEmailPassword() {
         viewModelScope.launch {
             _state.value = _state.value.copy(loading = true, message = "")
+            // This action calls Firebase email/password auth only; it never sends a sign-in link.
             runCatching { repository.signInWithEmailPassword(_state.value.email, _state.value.password) }
                 .onSuccess { user -> _state.value = _state.value.copy(loading = false,
                     email = user.email.orEmpty(), emailVerified = user.isEmailVerified,
@@ -72,16 +72,6 @@ class AuthViewModel(
         else (e.localizedMessage ?: "Authentication failed.")
     }
     fun updatePhone(value: String) { _state.value = _state.value.copy(phone = value) }
-
-    fun sendEmailLink(hostingDomain: String, packageName: String) {
-        viewModelScope.launch {
-            _state.value = _state.value.copy(loading = true, message = "")
-            runCatching { repository.sendEmailSignInLink(_state.value.email, hostingDomain, packageName) }
-                .onSuccess { _state.value = _state.value.copy(loading = false, emailLinkSent = true,
-                    message = "Email sign-in link sent. Open your email and tap the SHALU link.") }
-                .onFailure { _state.value = _state.value.copy(loading = false, message = firebaseError(it)) }
-        }
-    }
 
     fun completeEmailLink(link: String) {
         val email = _state.value.email.ifBlank { repository.savedEmail.orEmpty() }
