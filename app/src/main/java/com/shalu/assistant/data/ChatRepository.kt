@@ -49,72 +49,71 @@ class ChatRepository(context:Context){
   null
  } catch (_: Exception) { "Offline Saved • personal memory sync will retry when your account and connection are ready." } }
 
- suspend fun send(uid:String,rawText:String,mode:ShaluConversationMode=ShaluConversationMode.JUST_US):ChatSendResult{
-  val user=FirebaseAuth.getInstance().currentUser?:throw IllegalStateException("Please sign in before sending a cloud-synced message.")
-  require(user.uid==uid){"Signed-in account mismatch; sync paused."}
-  user.getIdToken(true).await()
+ suspend fun send(uid:String,rawText:String,mode:ShaluConversationMode=ShaluConversationMode.JUST_US):ChatSendResult {
   val text=rawText.trim()
-  require(text.isNotBlank()){"Type a message first."}
+  require(text.isNotBlank()) { "Type a message first." }
   val modeMessages=messagesFor(mode)
   val userMessage=ChatMessageEntity(role="user",text=text)
   modeMessages.insert(userMessage)
-  var syncWarning=saveMessage(uid,userMessage,mode)
-  // Personal memory commands/context are never evaluated or supplied in Work mode.
-  val commandAttempt=if(mode==ShaluConversationMode.JUST_US) runCatching{handleMemoryCommand(uid,text)} else null
-  if(commandAttempt?.isFailure==true&&syncWarning==null)
-   syncWarning="Offline Saved • personal memory change is kept on this device and will retry."
-  val commandReply=commandAttempt?.getOrNull()
-  val reply=when{
-   commandAttempt?.isFailure==true->"I couldn't sync that personal memory right now. It's kept locally and will retry when the connection is ready."
-   commandReply!=null->commandReply
-   else->{
-    val recent=modeMessages.latest(16).asReversed()
-    val saved=if(mode==ShaluConversationMode.JUST_US) memories.getAll().map{it.content} else emptyList()
-    engine.reply(recent,saved,mode)
+
+  // Local-first: Firebase/Auth/Firestore failures must never block a conversation.
+  val authUser=FirebaseAuth.getInstance().currentUser
+  val cloudUid=uid.takeIf { it.isNotBlank() && authUser?.uid==it }
+  var syncWarning:String?=null
+  if(cloudUid!=null) {
+   runCatching { authUser!!.getIdToken(true).await(); saveMessage(cloudUid,userMessage,mode) }
+    .onFailure { syncWarning="Saved on this device. Cloud sync will retry after account permissions are ready." }
+  } else {
+   syncWarning="Saved on this device. Sign in to sync this chat."
+  }
+
+  val commandReply=if(mode==ShaluConversationMode.JUST_US) runCatching { handleMemoryCommandLocal(text) }.getOrNull() else null
+  val reply=commandReply ?: runCatching {
+   val recent=modeMessages.latest(16).asReversed()
+   val saved=if(mode==ShaluConversationMode.JUST_US) memories.getAll().map { it.content } else emptyList()
+   engine.reply(recent,saved,mode)
+  }.getOrElse {
+   when {
+    text.any { it in '\u0B80'..'\u0BFF' } -> "சொல்லு மச்சா ❤️ நான் கேட்கிறேன். இப்போதைக்கு இணைய AI பதில் கிடைக்கவில்லை; ஆனாலும் உன் மெசேஜ் சேமிக்கப்பட்டது."
+    else -> "I'm here with you ❤️ Your message is saved on this device. The AI service is temporarily unavailable, so please try again in a moment."
    }
   }
   val assistantMessage=ChatMessageEntity(role="assistant",text=reply)
   modeMessages.insert(assistantMessage)
-  val assistantWarning=saveMessage(uid,assistantMessage,mode)
-  if(syncWarning==null) syncWarning=assistantWarning
+  if(cloudUid!=null) runCatching { saveMessage(cloudUid,assistantMessage,mode) }
+   .onFailure { syncWarning="Reply saved locally; cloud sync will retry." }
   return ChatSendResult(reply,syncWarning)
  }
 
- private suspend fun handleMemoryCommand(uid:String,text:String):String?{
-  val normalized=text.trim();val lower=normalized.lowercase()
-  if(lower=="what do you remember?"||lower=="what do you remember"||
-   lower=="நினைவில் என்ன இருக்கு?"||lower=="என்ன நினைவில் இருக்கு?"){
+ private suspend fun handleMemoryCommandLocal(text:String):String? {
+  val normalized=text.trim()
+  val lower=normalized.lowercase()
+  if(lower=="what do you remember?"||lower=="what do you remember"||lower=="நினைவில் என்ன இருக்கு?"||lower=="என்ன நினைவில் இருக்கு?") {
    val all=memories.getAll()
    return if(all.isEmpty()) "I don't have any saved personal memories yet. Use “Remember that …” to save something."
-   else "Here are your saved personal memories:\n"+all.joinToString("\n"){"• "+it.content}
+    else "Here are your saved personal memories:\n"+all.joinToString("\n") { "• "+it.content }
   }
-  if(lower=="forget all memories"||lower=="forget everything"){
+  if(lower=="forget all memories"||lower=="forget everything") {
    memories.clear()
-   val collection=firestore.collection("users").document(uid).collection("memories")
-   collection.get().await().documents.forEach{it.reference.delete().await()}
-   return "All saved personal memories have been cleared from this device and your cloud profile."
+   return "All saved personal memories have been cleared from this device."
   }
-  if(lower.startsWith("forget ")){
+  if(lower.startsWith("forget ")) {
    val phrase=normalized.substringAfter(' ').trim().trim('"')
    if(phrase.isBlank()) return "Tell me which personal memory you want me to forget."
-   val matches=memories.getAll().filter{it.content.contains(phrase,ignoreCase=true)}
-   matches.forEach{memory->memories.delete(memory.id);firestore.collection("users").document(uid)
-    .collection("memories").document(memory.id).delete().await()}
+   val matches=memories.getAll().filter { it.content.contains(phrase,ignoreCase=true) }
+   matches.forEach { memories.delete(it.id) }
    return if(matches.isEmpty()) "I couldn't find a saved personal memory matching that phrase."
-   else "Removed "+matches.size+" matching personal memory item(s)."
+    else "Removed "+matches.size+" matching personal memory item(s) from this device."
   }
-  val memoryText=when{
+  val memoryText=when {
    lower.startsWith("remember that ")->normalized.substring(14).trim()
    lower.startsWith("remember ")->normalized.substring(9).trim()
    lower.startsWith("நினைவில் வை ")->normalized.substringAfter("நினைவில் வை ").trim()
    else->""
   }
-  if(memoryText.isNotBlank()){
-   val memory=MemoryEntity(content=memoryText);memories.insert(memory)
-   firestore.collection("users").document(uid).collection("memories").document(memory.id).set(mapOf(
-    "content" to memory.content,"createdAtMillis" to memory.createdAtMillis,"updatedAtMillis" to memory.updatedAtMillis
-   )).await()
-   return "Saved to your personal memory: "+memory.content
+  if(memoryText.isNotBlank()) {
+   memories.insert(MemoryEntity(content=memoryText))
+   return "Saved to your personal memory on this device: "+memoryText
   }
   return null
  }
