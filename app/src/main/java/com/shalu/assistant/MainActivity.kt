@@ -61,6 +61,7 @@ import com.shalu.assistant.ui.B2FoodDietCoachCard
 import com.shalu.assistant.ui.ShaluWorkspaceTabs
 import com.shalu.assistant.ui.MasterControlDashboard
 import com.shalu.assistant.ui.BookingAssistantSection
+import com.shalu.assistant.ui.ShaluBookingAssistantCard
 import com.shalu.assistant.ui.BankLoanDirectory
 import com.shalu.assistant.ui.CompanionCallEntry
 import com.shalu.assistant.ui.FriendsFunMode
@@ -258,39 +259,7 @@ private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> 
                 Text("Message reading uses Android Notification Access. Sending replies depends on each app exposing a supported RemoteInput action.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF8A6D7B))
             }
         }
-        item {
-            ShaluGlassCard {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("⚡ Quick Booking & Shopping", fontWeight = FontWeight.Bold, color = Color(0xFF75445D), modifier = Modifier.weight(1f))
-                    ShaluEmojiPill("⚙️", "Process Settings", false) { permissionsOpen = true }
-                }
-                val apps = listOf(
-                    Triple("🚌", "Bus", "https://www.redbus.in/"),
-                    Triple("🎬", "Movies", "https://in.bookmyshow.com/"),
-                    Triple("🚆", "Train", "https://www.irctc.co.in/"),
-                    Triple("✈️", "Flight", "https://www.makemytrip.com/"),
-                    Triple("🍔", "Food", "https://www.swiggy.com/"),
-                    Triple("🛒", "Shop", "https://www.amazon.in/")
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    apps.chunked(3).forEach { row ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            row.forEach { (emoji, label, url) ->
-                                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(82.dp).clickable {
-                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-                                }) {
-                                    Box(Modifier.size(56.dp).background(Brush.linearGradient(listOf(Color(0xFFFFC5D8), Color(0xFFE6D5F6))), CircleShape).padding(2.dp).background(Color.White.copy(alpha=.85f), CircleShape), contentAlignment = Alignment.Center) {
-                                        Text(emoji, style = MaterialTheme.typography.headlineSmall)
-                                    }
-                                    Spacer(Modifier.height(5.dp))
-                                    Text(label, color = Color(0xFF75445D), fontWeight = FontWeight.SemiBold)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        item { ShaluGlassCard { ShaluBookingAssistantCard() } }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(54.dp).background(Brush.linearGradient(listOf(Color(0xFFFF8FB2), Color(0xFFCE9DEB))), CircleShape).padding(3.dp).background(Color.White, CircleShape).padding(2.dp)) {
