@@ -17,6 +17,7 @@ class SpeechInputController(context: Context) {
         onFailure: (String) -> Unit,
         onListening: (Boolean) -> Unit
     ) {
+        if (appContext.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) { onFailure("Microphone permission is required."); return }
         if (!SpeechRecognizer.isRecognitionAvailable(appContext)) {
             onFailure("Speech recognition is not available on this device.")
             return
