@@ -1,11 +1,1 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#F7EAF1" android:pathData="M54,54m-54,0a54,54 0,1 1,108 0a54,54 0,1 1,-108 0"/>
-    <path android:fillColor="#513448" android:pathData="M19,50c0,-25 14,-39 35,-39c22,0 36,15 36,40v18h-71z"/>
-    <path android:fillColor="#E9AFC0" android:pathData="M13,108c2,-20 17,-31 41,-31s39,11 41,31z"/>
-    <path android:fillColor="#F4C6A9" android:pathData="M34,43c0,-17 8,-27 20,-27s20,10 20,27v19c0,15 -9,25 -20,25s-20,-10 -20,-25z"/>
-    <path android:fillColor="#513448" android:pathData="M31,49c-3,-22 6,-37 23,-37c17,0 26,12 25,32c-7,-2 -13,-8 -16,-15c-7,9 -18,15 -32,20z"/>
-    <path android:fillColor="#49303B" android:pathData="M42,55a2.8,2.8 0,1 0,5.6 0a2.8,2.8 0,1 0,-5.6 0M60,55a2.8,2.8 0,1 0,5.6 0a2.8,2.8 0,1 0,-5.6 0"/>
-    <path android:fillColor="#D88991" android:pathData="M48,68c4,4 8,4 12,0c-1,7 -11,7 -12,0"/>
-</vector>
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android" android:src="@drawable/shalu_launcher_artwork" android:gravity="center" android:filter="true"/>
