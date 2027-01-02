@@ -1,6 +1,8 @@
 package com.shalu.assistant.modules
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioManager
+import android.media.AudioFocusRequest
 import android.media.MediaPlayer
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
@@ -81,18 +83,22 @@ class NeuralVoiceController(context:Context){
  }
  private suspend fun playAudio(file:File)=suspendCancellableCoroutine<Unit>{continuation->
   val player=MediaPlayer()
-  continuation.invokeOnCancellation{runCatching{player.stop()};runCatching{player.release()}}
-  player.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
-   .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+  val audio=appContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+  val attrs=AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+  val focus=AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(attrs).build()
+  audio.requestAudioFocus(focus)
+  fun release(){runCatching{player.release()};runCatching{audio.abandonAudioFocusRequest(focus)}}
+  continuation.invokeOnCancellation{runCatching{player.stop()};release()}
+  player.setAudioAttributes(attrs)
   player.setOnPreparedListener{it.start()}
-  player.setOnCompletionListener{it.release();if(continuation.isActive)continuation.resume(Unit)}
-  player.setOnErrorListener{mp,what,extra->
-   mp.release()
+  player.setOnCompletionListener{release();if(continuation.isActive)continuation.resume(Unit)}
+  player.setOnErrorListener{_,what,extra->
+   release()
    if(continuation.isActive)continuation.resumeWithException(IllegalStateException("Neural audio playback failed ($what/$extra)."))
    true
   }
   try{player.setDataSource(file.absolutePath);player.prepareAsync()}
-  catch(e:Exception){player.release();if(continuation.isActive)continuation.resumeWithException(e)}
+  catch(e:Exception){release();if(continuation.isActive)continuation.resumeWithException(e)}
  }
  fun release(){fallback.release()}
 }
