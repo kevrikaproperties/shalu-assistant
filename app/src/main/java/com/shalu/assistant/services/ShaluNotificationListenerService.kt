@@ -49,6 +49,13 @@ class ShaluNotificationListenerService: NotificationListenerService() {
   val n = sbn ?: return
   if (n.packageName == packageName || n.isOngoing) return
   if (n.packageName in ShaluModulePrefs.blockedPackages(this)) return
+  val pkg = n.packageName
+  val isWhatsApp = pkg == "com.whatsapp" || pkg == "com.whatsapp.w4b"
+  val isInstagram = pkg == "com.instagram.android"
+  val isSms = pkg in setOf("com.google.android.apps.messaging", "com.android.mms", "com.samsung.android.messaging")
+  if (isWhatsApp && !ShaluModulePrefs.enabled(this, "message_whatsapp", true)) return
+  if (isInstagram && !ShaluModulePrefs.enabled(this, "message_instagram", true)) return
+  if (isSms && !ShaluModulePrefs.enabled(this, "message_sms", true)) return
   val e = n.notification.extras
   val title = e.getCharSequence("android.title")?.toString().orEmpty()
   val body = e.getCharSequence("android.text")?.toString().orEmpty()
