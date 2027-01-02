@@ -379,33 +379,65 @@ private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> 
 }
 @Composable private fun ShaluPermissionsHub(refresh: Int, onBack: () -> Unit) {
     val c = LocalContext.current
+    val admin = android.app.admin.DevicePolicyManager::class.java.let { c.getSystemService(it) }
+    val adminComponent = android.content.ComponentName(c, com.shalu.assistant.services.ShaluDeviceAdminReceiver::class.java)
+    val adminEnabled = admin.isAdminActive(adminComponent)
+    val accessibility = com.shalu.assistant.services.ShaluAccessibilityService.isEnabled()
+    val notification = NotificationManagerCompat.getEnabledListenerPackages(c).contains(c.packageName)
+    val wake = ShaluModulePrefs.enabled(c, "wake_word")
     val rows = listOf(
-        Triple("📞 Phone / Call screening", android.Manifest.permission.READ_PHONE_STATE, Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)),
-        Triple("🎙️ Microphone", android.Manifest.permission.RECORD_AUDIO, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${c.packageName}"))),
-        Triple("👥 Contacts", android.Manifest.permission.READ_CONTACTS, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${c.packageName}"))),
-        Triple("💬 Notification Listener", "notification_listener", Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)),
-        Triple("🪟 Draw Over Other Apps", "overlay", Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${c.packageName}"))),
-        Triple("♿ Accessibility", "accessibility", Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)),
-        Triple("🔋 Battery optimization", "battery", Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)),
-        Triple("🔔 Notifications", android.Manifest.permission.POST_NOTIFICATIONS, Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName))
+        Triple("🎙️ Microphone", android.Manifest.permission.RECORD_AUDIO, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:undefined"))),
+        Triple("📞 Phone", android.Manifest.permission.READ_PHONE_STATE, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:undefined"))),
+        Triple("👥 Contacts", android.Manifest.permission.READ_CONTACTS, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:undefined")))
     )
     Column(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFFFFF0F5),Color(0xFFFCE4EC),Color(0xFFF3E5F5)))).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
         ShaluEmojiPill("⬅️", "Back to Today", false, onBack)
         Text("Permissions Hub", style=MaterialTheme.typography.headlineMedium, color=Color(0xFF81465F), fontWeight=FontWeight.Bold)
-        rows.forEach { (label, permission, intent) ->
-            val granted = when(permission) {
-                "notification_listener" -> NotificationManagerCompat.getEnabledListenerPackages(c).contains(c.packageName)
-                "overlay" -> android.provider.Settings.canDrawOverlays(c)
-                "accessibility" -> android.provider.Settings.Secure.getString(c.contentResolver, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)?.contains(c.packageName) == true
-                "battery" -> if(android.os.Build.VERSION.SDK_INT>=23) { val pm=c.getSystemService(android.os.PowerManager::class.java); pm.isIgnoringBatteryOptimizations(c.packageName) } else true
-                else -> ContextCompat.checkSelfPermission(c, permission) == android.content.pm.PackageManager.PERMISSION_GRANTED
-            }
-            ShaluGlassCard {
-                Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.SpaceBetween) {
-                    Text(label, Modifier.weight(1f), color=Color(0xFF75445D), fontWeight=FontWeight.SemiBold)
-                    Text(if(granted) "✅ Granted" else "⚠️ Tap to Allow", color=if(granted) Color(0xFF438A65) else Color(0xFFB56A43), fontWeight=FontWeight.SemiBold)
+        ShaluGlassCard {
+            Text("Hey Shalu Wake Word", color=Color(0xFF75445D),fontWeight=FontWeight.SemiBold)
+            ShaluStatusPill(if(wake) "🟢 Enabled" else "⚪ Off")
+            ShaluEmojiPill("🎧", if(wake) "Turn Wake Word Off" else "Enable Wake Word", wake) {
+                val micOk=ContextCompat.checkSelfPermission(c,android.Manifest.permission.RECORD_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED
+                if(!micOk) c.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:undefined")))
+                else {
+                    val enable=!ShaluModulePrefs.enabled(c,"wake_word")
+                    ShaluModulePrefs.setEnabled(c,"wake_word",enable)
+                    val service=Intent(c,com.shalu.assistant.services.ShaluWakeWordService::class.java)
+                    if(enable) ContextCompat.startForegroundService(c,service) else c.stopService(service)
                 }
-                if(!granted) ShaluEmojiPill("⚙️", "Open Settings", false) { runCatching { c.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+            }
+            Text("Android/OEM background microphone limits may interrupt continuous listening.",style=MaterialTheme.typography.bodySmall,color=Color(0xFF8A6D7B))
+        }
+        ShaluGlassCard {
+            Text("Accessibility",color=Color(0xFF75445D),fontWeight=FontWeight.SemiBold)
+            ShaluStatusPill(if(accessibility) "🟢 Enabled" else "⚪ Off")
+            ShaluEmojiPill("♿","Enable Accessibility",accessibility){c.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))}
+            ShaluEmojiPill("🔒","Lock Phone",false){
+                if(!com.shalu.assistant.services.ShaluAccessibilityService.lockScreen()) c.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            }
+        }
+        ShaluGlassCard {
+            Text("Device Admin (Lock)",color=Color(0xFF75445D),fontWeight=FontWeight.SemiBold)
+            ShaluStatusPill(if(adminEnabled) "🟢 Active" else "⚪ Not enabled")
+            ShaluEmojiPill("🛡️","Enable Device Admin",adminEnabled){
+                val intent=Intent(android.app.admin.DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).putExtra(android.app.admin.DevicePolicyManager.EXTRA_DEVICE_ADMIN,adminComponent).putExtra(android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION,"Allow SHALU to lock the phone when you explicitly request it.")
+                c.startActivity(intent)
+            }
+            ShaluEmojiPill("🔒","Lock Phone",false){if(adminEnabled)admin.lockNow() else if(!com.shalu.assistant.services.ShaluAccessibilityService.lockScreen())c.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))}
+        }
+        ShaluGlassCard {
+            Text("Notification Listener",color=Color(0xFF75445D),fontWeight=FontWeight.SemiBold)
+            ShaluStatusPill(if(notification) "🟢 Active" else "⚪ Off")
+            ShaluEmojiPill("💬","Enable Notification Access",notification){c.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))}
+        }
+        rows.forEach { (label,permission,intent) ->
+            val granted=ContextCompat.checkSelfPermission(c,permission)==android.content.pm.PackageManager.PERMISSION_GRANTED
+            ShaluGlassCard {
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
+                    Text(label,Modifier.weight(1f),color=Color(0xFF75445D),fontWeight=FontWeight.SemiBold)
+                    ShaluStatusPill(if(granted)"🟢 Granted" else "⚪ Off")
+                }
+                if(!granted) ShaluEmojiPill("⚙️","Enable $label",false){c.startActivity(intent)}
             }
         }
     }
