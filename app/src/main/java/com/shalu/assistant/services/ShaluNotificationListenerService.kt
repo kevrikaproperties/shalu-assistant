@@ -1,6 +1,7 @@
 package com.shalu.assistant.services
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import android.content.Intent
 import android.speech.tts.TextToSpeech
 import com.shalu.assistant.modules.ShaluModulePrefs
 import androidx.security.crypto.EncryptedSharedPreferences
@@ -68,8 +69,6 @@ class ShaluNotificationListenerService: NotificationListenerService() {
    }
    runCatching { androidx.core.content.ContextCompat.startForegroundService(this, Intent(this, ShaluFloatingBubbleService::class.java).putExtra("kind", kind).putExtra("message", listOf(title, body).filter { it.isNotBlank() }.joinToString(". "))) }
   }
-  val title = e.getCharSequence("android.title")?.toString().orEmpty()
-  val body = e.getCharSequence("android.text")?.toString().orEmpty()
   ioScope.launch { saveBooking(title, body, n.packageName) }
   val callApp = n.packageName in setOf("com.android.dialer", "com.google.android.dialer", "com.samsung.android.dialer")
   val callText = (title + " " + body).lowercase()
