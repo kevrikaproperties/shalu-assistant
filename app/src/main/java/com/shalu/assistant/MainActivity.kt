@@ -276,6 +276,7 @@ private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> 
                         painter = painterResource(homePhoto),
                         contentDescription = "SHALU realistic home portrait",
                         contentScale = ContentScale.Crop,
+                        alignment = Alignment.TopCenter,
                         modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp))
                     )
                     Row(
@@ -338,7 +339,7 @@ private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> 
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(54.dp).background(Brush.linearGradient(listOf(Color(0xFFFF8FB2), Color(0xFFCE9DEB))), CircleShape).padding(3.dp).background(Color.White, CircleShape).padding(2.dp)) {
-                    Image(painter = painterResource(cutePhoto), contentDescription = "SHALU cute smart portrait", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(CircleShape))
+                    Image(painter = painterResource(cutePhoto), contentDescription = "SHALU cute smart portrait", contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize().clip(CircleShape))
                 }
                 Spacer(Modifier.width(8.dp))
                 Text("Your cute smart Shalu ✨", color = Color(0xFF854B69), fontWeight = FontWeight.SemiBold)
@@ -385,20 +386,38 @@ private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> 
     val accessibility = com.shalu.assistant.services.ShaluAccessibilityService.isEnabled()
     val notification = NotificationManagerCompat.getEnabledListenerPackages(c).contains(c.packageName)
     val wake = ShaluModulePrefs.enabled(c, "wake_word")
+    var permissionRefresh by remember { mutableIntStateOf(refresh) }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permissionRefresh++ }
     val rows = listOf(
-        Triple("🎙️ Microphone", android.Manifest.permission.RECORD_AUDIO, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:undefined"))),
-        Triple("📞 Phone", android.Manifest.permission.READ_PHONE_STATE, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:undefined"))),
-        Triple("👥 Contacts", android.Manifest.permission.READ_CONTACTS, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:undefined")))
+        "🎙️ Microphone" to android.Manifest.permission.RECORD_AUDIO,
+        "📞 Phone" to android.Manifest.permission.READ_PHONE_STATE,
+        "👥 Contacts" to android.Manifest.permission.READ_CONTACTS
     )
+    var testTtsReady by remember { mutableStateOf(false) }
+    val testTts = remember(c) { TextToSpeech(c) { status -> testTtsReady = status == TextToSpeech.SUCCESS } }
+    DisposableEffect(testTts) { onDispose { testTts.stop(); testTts.shutdown() } }
     Column(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFFFFF0F5),Color(0xFFFCE4EC),Color(0xFFF3E5F5)))).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
         ShaluEmojiPill("⬅️", "Back to Today", false, onBack)
         Text("Permissions Hub", style=MaterialTheme.typography.headlineMedium, color=Color(0xFF81465F), fontWeight=FontWeight.Bold)
+        ShaluGlassCard {
+            Text("🔊 Voice check", color=Color(0xFF75445D),fontWeight=FontWeight.SemiBold)
+            ShaluEmojiPill("🔊","Test Voice",false) {
+                if (testTtsReady) {
+                    val audio = c.getSystemService(android.content.Context.AUDIO_SERVICE) as AudioManager
+                    audio.setStreamVolume(AudioManager.STREAM_MUSIC, audio.getStreamVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1), 0)
+                    testTts.language = java.util.Locale("ta","IN")
+                    testTts.setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                    testTts.speak("Hi Nish, naan un Shalu pesuren!",TextToSpeech.QUEUE_FLUSH,null,"shalu_test_voice")
+                } else Toast.makeText(c,"Voice engine is still starting. Tap again in a moment.",Toast.LENGTH_SHORT).show()
+            }
+            ShaluStatusPill(if(testTtsReady)"🟢 Voice ready" else "🟡 Starting voice")
+        }
         ShaluGlassCard {
             Text("Hey Shalu Wake Word", color=Color(0xFF75445D),fontWeight=FontWeight.SemiBold)
             ShaluStatusPill(if(wake) "🟢 Enabled" else "⚪ Off")
             ShaluEmojiPill("🎧", if(wake) "Turn Wake Word Off" else "Enable Wake Word", wake) {
                 val micOk=ContextCompat.checkSelfPermission(c,android.Manifest.permission.RECORD_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED
-                if(!micOk) c.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:undefined")))
+                if(!micOk) permissionLauncher.launch(arrayOf(android.Manifest.permission.RECORD_AUDIO))
                 else {
                     val enable=!ShaluModulePrefs.enabled(c,"wake_word")
                     ShaluModulePrefs.setEnabled(c,"wake_word",enable)
@@ -412,9 +431,6 @@ private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> 
             Text("Accessibility",color=Color(0xFF75445D),fontWeight=FontWeight.SemiBold)
             ShaluStatusPill(if(accessibility) "🟢 Enabled" else "⚪ Off")
             ShaluEmojiPill("♿","Enable Accessibility",accessibility){c.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))}
-            ShaluEmojiPill("🔒","Lock Phone",false){
-                if(!com.shalu.assistant.services.ShaluAccessibilityService.lockScreen()) c.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            }
         }
         ShaluGlassCard {
             Text("Device Admin (Lock)",color=Color(0xFF75445D),fontWeight=FontWeight.SemiBold)
@@ -430,14 +446,23 @@ private fun PersonalHomeContent(voice: NeuralVoiceController?, onSignOut: () -> 
             ShaluStatusPill(if(notification) "🟢 Active" else "⚪ Off")
             ShaluEmojiPill("💬","Enable Notification Access",notification){c.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))}
         }
-        rows.forEach { (label,permission,intent) ->
+        rows.forEach { (label,permission) ->
             val granted=ContextCompat.checkSelfPermission(c,permission)==android.content.pm.PackageManager.PERMISSION_GRANTED
             ShaluGlassCard {
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
                     Text(label,Modifier.weight(1f),color=Color(0xFF75445D),fontWeight=FontWeight.SemiBold)
                     ShaluStatusPill(if(granted)"🟢 Granted" else "⚪ Off")
                 }
-                if(!granted) ShaluEmojiPill("⚙️","Enable $label",false){c.startActivity(intent)}
+                if(!granted) ShaluEmojiPill("⚙️","Enable $label",false){
+                    val activity = c as? android.app.Activity
+                    if (activity != null && !activity.shouldShowRequestPermissionRationale(permission) &&
+                        c.getSharedPreferences("shalu_permission_requests",0).getBoolean(permission,false)) {
+                        c.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+c.packageName)))
+                    } else {
+                        c.getSharedPreferences("shalu_permission_requests",0).edit().putBoolean(permission,true).apply()
+                        permissionLauncher.launch(arrayOf(permission))
+                    }
+                }
             }
         }
     }
