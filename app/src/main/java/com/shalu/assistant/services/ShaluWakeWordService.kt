@@ -30,7 +30,7 @@ class ShaluWakeWordService:Service(),RecognitionListener{
   try{recognizer?.startListening(i)}catch(_:Exception){status("Restarting microphone...");retry()}
  }
  private fun retry(){if(!stopped)handler.postDelayed({listen()},1500)}
- private fun check(b:Bundle?){val phrases=b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+ private fun check(b:Bundle?, final:Boolean){val phrases=b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
   val heard=phrases.firstOrNull().orEmpty()
   if(heard.isNotBlank()) status("Heard: $heard")
   val wake=phrases.any { phrase -> val n=phrase.lowercase().replace(Regex("[^a-z ]")," ").replace(Regex("\\s+")," ").trim(); n.contains("hey shalu") || n.contains("hi shalu") || n.contains("hai shalu") || n=="shalu" || n.startsWith("shalu ") }
@@ -38,10 +38,10 @@ class ShaluWakeWordService:Service(),RecognitionListener{
    stopped=true
    startActivity(Intent(this,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("shalu_wake_word",true))
    stopSelf()
-  }else retry()
+  }else if(final) retry()
  }
- override fun onResults(results:Bundle?)=check(results)
- override fun onPartialResults(partialResults:Bundle?)=check(partialResults)
+ override fun onResults(results:Bundle?)=check(results,true)
+ override fun onPartialResults(partialResults:Bundle?)=check(partialResults,false)
  override fun onError(error:Int):Unit { status("Mic error $error — restarting"); retry() }
  override fun onReadyForSpeech(params:Bundle?)=Unit
  override fun onBeginningOfSpeech()=Unit
