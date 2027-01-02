@@ -37,6 +37,7 @@ import androidx.core.content.ContextCompat
 import com.shalu.assistant.data.ChatMessageEntity
 import com.shalu.assistant.data.ChatRepository
 import com.shalu.assistant.modules.SpeechInputController
+import com.shalu.assistant.modules.NeuralVoiceController
 import com.shalu.assistant.modules.ShaluConversationMode
 import kotlinx.coroutines.launch
 
@@ -52,6 +53,8 @@ fun ChatPanel(userId:String){
  val reactions=remember{mutableStateMapOf<String,String>()}
  var speechLanguage by remember{mutableStateOf("ta-IN")}
  var conversationMode by remember{mutableStateOf(ShaluConversationMode.JUST_US)}
+ var speakReplies by remember{mutableStateOf(true)}
+ val voice=remember(context){NeuralVoiceController(context)}
  val messagesFlow=remember(conversationMode){repository.observeMessages(conversationMode)}
  val messages by messagesFlow.collectAsState(initial=emptyList())
  val memoriesFlow=remember(conversationMode){
@@ -71,7 +74,7 @@ fun ChatPanel(userId:String){
    repository.restoreMemories(userId)?.let{status=it}
   if(conversationMode==ShaluConversationMode.WORK) status="Work / CRM workspace • separate transcript and storage."
  }
- DisposableEffect(speech){onDispose{speech?.release()}}
+ DisposableEffect(speech,voice){onDispose{speech?.release();voice.release()}}
  Column(verticalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()){
   Row(horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
    ShaluAvatar("happy", Modifier.size(48.dp), "Original SHALU portrait")
@@ -90,7 +93,21 @@ fun ChatPanel(userId:String){
    "Professional Kevrika business assistant • Work-only history • no personal memories."
    else "Everyday Trichy Tamil / Tanglish companion • private personal history and memories.",
    style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.secondary)
-  Text("Ask a question or give a task. I’m listening.",style=MaterialTheme.typography.bodyMedium)
+  Card(
+   modifier=Modifier.fillMaxWidth(),
+   shape=RoundedCornerShape(20.dp),
+   colors=androidx.compose.material3.CardDefaults.cardColors(containerColor=androidx.compose.ui.graphics.Color(0xFFFFE8F0))
+  ){
+   Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+    Text(if(conversationMode==ShaluConversationMode.JUST_US)"Just us, no judgement 💗" else "Kevrika Properties • Work desk",style=MaterialTheme.typography.titleSmall,color=androidx.compose.ui.graphics.Color(0xFF91486D))
+    Text(if(conversationMode==ShaluConversationMode.JUST_US)"Tamil, Tanglish or English-la pesu. I'm right here." else "Ask about leads, follow-ups, plots and office tasks.",style=MaterialTheme.typography.bodySmall)
+    Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+     listOf("How was my day?","Remind me to drink water","Tell me something funny").forEach{prompt->
+      androidx.compose.material3.AssistChip(onClick={draft=prompt},label={Text(prompt,maxLines=1)})
+     }
+    }
+   }
+  }
   LazyColumn(modifier=Modifier.fillMaxWidth().height(260.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
    if(messages.isEmpty()) item{Text(if(conversationMode==ShaluConversationMode.WORK)
     "Work chat starts here. This transcript is separate from Just Us."
@@ -108,12 +125,14 @@ fun ChatPanel(userId:String){
   }
   OutlinedTextField(value=draft,onValueChange={draft=it},modifier=Modifier.fillMaxWidth(),
    label={Text("Message SHALU")},minLines=2,maxLines=4)
-  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+  Row(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+   androidx.compose.material3.FilterChip(selected=speakReplies,onClick={speakReplies=!speakReplies},label={Text(if(speakReplies)"🔊 Voice replies on" else "🔇 Voice replies off")})
+   Spacer(Modifier.weight(1f))
    Button(enabled=draft.isNotBlank()&&!busy,onClick={
     val textToSend=draft.trim();val modeToSend=conversationMode
     draft="";busy=true;status="SHALU is thinking…"
     scope.launch{
-     try{val result=repository.send(userId,textToSend,modeToSend);status=result.syncWarning?:"Reply received."}
+     try{val result=repository.send(userId,textToSend,modeToSend);status=result.syncWarning?:"Reply received.";if(speakReplies)voice.speak(result.reply,result.reply.any{it in '\u0B80'..'\u0BFF'})}
      catch(error:Exception){status=error.localizedMessage?:"Could not get an AI response."}
      finally{busy=false}
     }
