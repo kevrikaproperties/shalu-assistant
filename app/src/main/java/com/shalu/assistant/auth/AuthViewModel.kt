@@ -44,15 +44,25 @@ class AuthViewModel(
     fun updateEmail(value: String) { _state.value = _state.value.copy(email = value) }
     fun updatePassword(value: String) { _state.value = _state.value.copy(password = value) }
 
+    fun createEmailPasswordAccount() {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(loading = true, message = "")
+            runCatching { repository.createEmailPasswordAccount(_state.value.email, _state.value.password) }
+                .onSuccess { user -> _state.value = _state.value.copy(loading = false,
+                    email = user.email.orEmpty(), password = "",
+                    message = "Verification email sent. Verify it, then sign in here with your email and password.") }
+                .onFailure { _state.value = _state.value.copy(loading = false, message = firebaseError(it)) }
+        }
+    }
+
     fun signInWithEmailPassword() {
         viewModelScope.launch {
             _state.value = _state.value.copy(loading = true, message = "")
             runCatching { repository.signInWithEmailPassword(_state.value.email, _state.value.password) }
                 .onSuccess { user -> _state.value = _state.value.copy(loading = false,
-                    email = user.email.orEmpty(), emailVerified = true,
+                    email = user.email.orEmpty(), emailVerified = user.isEmailVerified,
                     message = "Email/password sign-in successful. Now verify your mobile number.") }
-                .onFailure { e -> _state.value = _state.value.copy(loading = false,
-                    message = firebaseError(e)) }
+                .onFailure { e -> _state.value = _state.value.copy(loading = false, message = firebaseError(e)) }
         }
     }
 
@@ -69,8 +79,7 @@ class AuthViewModel(
             runCatching { repository.sendEmailSignInLink(_state.value.email, hostingDomain, packageName) }
                 .onSuccess { _state.value = _state.value.copy(loading = false, emailLinkSent = true,
                     message = "Email sign-in link sent. Open your email and tap the SHALU link.") }
-                .onFailure { _state.value = _state.value.copy(loading = false,
-                    message = firebaseError(it)) }
+                .onFailure { _state.value = _state.value.copy(loading = false, message = firebaseError(it)) }
         }
     }
 
@@ -85,8 +94,7 @@ class AuthViewModel(
             runCatching { repository.completeEmailSignIn(email, link) }
                 .onSuccess { _state.value = _state.value.copy(loading = false, email = it.email.orEmpty(),
                     emailVerified = it.isEmailVerified, message = "Email verified. Now verify your mobile number.") }
-                .onFailure { _state.value = _state.value.copy(loading = false,
-                    message = firebaseError(it)) }
+                .onFailure { _state.value = _state.value.copy(loading = false, message = firebaseError(it)) }
         }
     }
 
